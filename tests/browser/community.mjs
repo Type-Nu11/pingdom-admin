@@ -28,6 +28,12 @@ try {
     })
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/community-qa`)
     await page.evaluate(() => document.fonts.ready)
+    async function checkSidebarIcons() {
+      const sidebar = page.getByRole('navigation', { name: '관리자 메뉴', exact: true })
+      await sidebar.locator('[aria-hidden="true"]').and(page.getByText('admin_panel_settings', { exact: true })).waitFor()
+      await sidebar.getByRole('button', { name: '로그아웃', exact: true }).getByText('logout', { exact: true }).waitFor()
+    }
+    await checkSidebarIcons()
     const list = page.getByLabel('글 목록 목록', { exact: true })
     await list.getByRole('button', { name: /커뮤니티 글 1 글/ }).waitFor()
     assert.equal(await list.getByRole('button').count(), 10)
@@ -86,6 +92,8 @@ try {
     const reviewGroup = page.locator('[aria-controls="admin-navigation-group-reviews"]')
     if (await reviewGroup.getAttribute('aria-expanded') === 'false') await reviewGroup.click()
     await page.getByRole('button', { name: '커뮤니티 신고 심사', exact: true }).click()
+    await page.getByRole('heading', { name: '커뮤니티 신고 심사', exact: true, level: 1 }).waitFor()
+    await checkSidebarIcons()
     await page.getByRole('combobox', { name: '신고 처리 상태' }).click()
     await page.getByRole('option', { name: '수락', exact: true }).click()
     await page.getByRole('button', { name: /신고 #3 · 글/ }).click()

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../../src/app/providers/AuthContext'
 import { AdminNotificationContext } from '../../src/app/providers/AdminNotificationContext'
+import { AdminAssistantWorkspace } from '../../src/features/assistant/components/AssistantWorkspace'
 import Page from '../../src/features/admin/places/pages/PlaceManagePage'
 import { GlobalStyle } from '../../src/styles/globalStyle'
 import client from '../../src/api/customAxios'
@@ -19,13 +20,37 @@ const places = [1, 2].map(id => ({ id, name: `합성 장소 ${id}${id === 2 ? ' 
 window.qaRequests = []
 client.defaults.adapter = async config => {
   window.qaRequests.push({ method: config.method, url: config.url })
+  if (showAssistant && config.method === 'post' && config.url === '/ai/chat') {
+    const message = JSON.parse(config.data).messages.at(-1)
+    const isToolResult = Array.isArray(message.content)
+    const content = isToolResult
+      ? [{ type: 'text', text: '장소 정보를 확인했어요.' }]
+      : [{ type: 'tool_use', name: String(message.content).includes('요약') ? 'summarizeCurrentDetail' : 'openAdminPlace',
+        id: 'tool-place', input: String(message.content).includes('요약') ? {} : { kind: 'id', query: '1' } }]
+    return { config, data: JSON.stringify({ type: 'message', role: 'assistant',
+      stop_reason: isToolResult ? 'end_turn' : 'tool_use', content }), status: 200, statusText: 'OK', headers: {} }
+  }
   if (config.method !== 'get') throw new Error('Mutation forbidden in browser fixture')
   let data
   if (config.url === '/admin/places') data = { places, page: 1, limit: 10, totalCount: 2, totalPages: 1, hasNext: false }
-  else if (/^\/admin\/places\/[12]$/.test(config.url)) data = places[Number(config.url.split('/').at(-1)) - 1]
+  else if (/^\/admin\/places\/[12]$/.test(config.url)) {
+    const id = Number(config.url.split('/').at(-1))
+    const hold = window.qaHoldDetail
+    if (showAssistant && hold?.id === id) {
+      if (hold.skip > 0) hold.skip--
+      else {
+        window.qaHoldDetail = null
+        const status = await new Promise(resolve => { window.qaResolveDetail = resolve })
+        window.qaResolveDetail = null
+        if (status === 'failed') throw new Error('Synthetic detail failure')
+      }
+    }
+    data = places[id - 1]
+  }
   else throw new Error(`Unexpected fixture API: ${config.url}`)
   return { config, data, status: 200, statusText: 'OK', headers: {} }
 }
 const auth = { clearAuth() {}, user: { id: 99, username: 'synthetic', role: 'ADMIN' }, isAuthenticated: true, isAuthReady: true }
 const notifications = { notifications: [], unreadCount: 0, pendingWorkItems: [], pendingWorkCount: 0, status: 'success', pendingWorkStatus: 'success' }
-createRoot(document.getElementById('root')).render(<AuthContext.Provider value={auth}><AdminNotificationContext.Provider value={notifications}><MemoryRouter><GlobalStyle /><Page /></MemoryRouter></AdminNotificationContext.Provider></AuthContext.Provider>)
+const showAssistant = new URLSearchParams(location.search).has('assistant')
+createRoot(document.getElementById('root')).render(<AuthContext.Provider value={auth}><AdminNotificationContext.Provider value={notifications}><MemoryRouter initialEntries={showAssistant ? ['/places'] : ['/']}><GlobalStyle />{showAssistant ? <AdminAssistantWorkspace><Page /></AdminAssistantWorkspace> : <Page />}</MemoryRouter></AdminNotificationContext.Provider></AuthContext.Provider>)

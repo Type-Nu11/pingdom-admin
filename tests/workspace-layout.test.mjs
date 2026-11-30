@@ -92,11 +92,12 @@ test('header/account updates preserve mounted input, overlay and main DOM and us
   assert.equal(replacementLogouts, 1); assert.equal(logouts, 0)
 })
 
-test('community text profile preserves the existing icon-free presentation', async () => {
-  await render(h(AdminLayout, { identifier: '커뮤니티 관리자', profileAppearance: 'text', header: '커뮤니티' }, '내용'))
+test('admin sidebar displays both footer icons without changing the logout label', async () => {
+  await render(h(AdminLayout, { identifier: '커뮤니티 관리자', header: '커뮤니티' }, '내용'))
   const footer = document.querySelector('nav').lastElementChild
-  assert.doesNotMatch(footer.textContent, /admin_panel_settings|logout/)
-  assert.equal(logoutButton().textContent, '로그아웃')
+  assert.equal(footer.querySelector('[aria-hidden="true"]').textContent, 'admin_panel_settings')
+  assert.equal(logoutButton().querySelector('[aria-hidden="true"]').textContent, 'logout')
+  assert.equal(logoutButton().lastElementChild.textContent, '로그아웃')
   assert.match(footer.textContent, /커뮤니티 관리자/)
 })
 

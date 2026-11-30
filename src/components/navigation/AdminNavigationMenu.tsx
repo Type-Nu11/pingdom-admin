@@ -4,79 +4,13 @@ import { readNavigationState, saveNavigationState } from './adminNavigationState
 import { useLocation, useNavigate } from 'react-router-dom'
 import * as S from './AdminNavigationMenu.styles'
 
-interface NavigationItem {
-  label: string
-  icon: string
-  path: string
-}
-
-interface NavigationGroup {
-  id: string
-  title: string
-  items: NavigationItem[]
-}
-
-const PLACE_MANAGEMENT_CHILDREN: NavigationItem[] = [
-  { label: '기간형 이벤트', icon: 'event', path: '/places/events' },
-  { label: '중복 후보 검토', icon: 'difference', path: '/places/duplicate-candidates' },
-  { label: '장소 병합·복구', icon: 'merge', path: '/places/duplicates' },
-]
-
-const NAVIGATION_GROUPS: NavigationGroup[] = [
-  {
-    id: 'places',
-    title: '장소 운영',
-    items: [],
-  },
-  {
-    id: 'reviews',
-    title: '검토함',
-    items: [
-      { label: '커뮤니티 신고 심사', icon: 'flag', path: '/community-reports' },
-      { label: '상점주 장소 신청 심사', icon: 'assignment_turned_in', path: '/merchant-place-applications' },
-      { label: '예약 관리 이력', icon: 'event_available', path: '/reservations/review' },
-      { label: '리뷰 삭제 요청', icon: 'rate_review', path: '/review-deletion-requests' },
-      { label: '장소 정보 검증', icon: 'fact_check', path: '/places/information-verification' },
-      { label: '방문자 제보·정정 심사', icon: 'person_check', path: '/visitor-verifications' },
-    ],
-  },
-  {
-    id: 'safety',
-    title: '사용자 · 안전',
-    items: [
-      { label: '커뮤니티 조회', icon: 'forum', path: '/community' },
-      { label: '사용자 밴', icon: 'block', path: '/bans' },
-      { label: '사용자 역할', icon: 'manage_accounts', path: '/users/roles' },
-    ],
-  },
-  {
-    id: 'growth',
-    title: '성장 운영',
-    items: [
-      { label: '상점주 관리', icon: 'storefront', path: '/merchant-owners' },
-      { label: '탐색 후보 운영', icon: 'explore', path: '/scouts' },
-      { label: '신뢰 점수', icon: 'verified_user', path: '/trust-score' },
-      { label: '인증 부스트', icon: 'rocket_launch', path: '/verified-boost-products' },
-      { label: '추천 성과 · 정책', icon: 'monitoring', path: '/recommendations/metrics' },
-    ],
-  },
-  {
-    id: 'system',
-    title: '시스템',
-    items: [
-      { label: '데이터 품질', icon: 'rule', path: '/data-quality' },
-      { label: '알림 발송 현황', icon: 'notifications_active', path: '/operations/notifications' },
-      { label: '운영 이력', icon: 'history', path: '/operations/history' },
-      { label: '미연결 파일 관리', icon: 'cloud_off', path: '/s3-orphans' },
-    ],
-  },
-]
+import { ADMIN_HOME, ADMIN_PLACES, ADMIN_NAVIGATION_GROUPS as NAVIGATION_GROUPS, PLACE_MANAGEMENT_CHILDREN } from './navigationConfig'
 
 const isCurrentPath = (pathname: string, path: string) =>
   pathname === path || pathname.startsWith(`${path}/`)
 
 const isPlaceManagementPath = (pathname: string) =>
-  pathname === '/places' || PLACE_MANAGEMENT_CHILDREN.some((item) => isCurrentPath(pathname, item.path))
+  pathname === ADMIN_PLACES.path || PLACE_MANAGEMENT_CHILDREN.some((item) => isCurrentPath(pathname, item.path))
 
 export function AdminNavigationMenu() {
   const navigate = useNavigate()
@@ -91,7 +25,7 @@ export function AdminNavigationMenu() {
   const isPlaceManagementOpen = navigationState.placeManagementOpen
   useEffect(() => { saveNavigationState(navigationState) }, [navigationState])
 
-  const dashboardActive = isCurrentPath(pathname, '/dashboard')
+  const dashboardActive = isCurrentPath(pathname, ADMIN_HOME.path)
   const placeManagementActive = isPlaceManagementPath(pathname)
 
   return (
@@ -100,16 +34,16 @@ export function AdminNavigationMenu() {
         type="button"
         $active={dashboardActive}
         aria-current={dashboardActive ? 'page' : undefined}
-        onClick={() => navigate('/dashboard')}
+        onClick={() => navigate(ADMIN_HOME.path)}
       >
-        <S.MaterialIcon aria-hidden="true">dashboard</S.MaterialIcon>
-        <span>대시보드</span>
+        <S.MaterialIcon aria-hidden="true">{ADMIN_HOME.icon}</S.MaterialIcon>
+        <span>{ADMIN_HOME.label}</span>
       </S.DashboardButton>
       {NAVIGATION_GROUPS.map((group) => {
         const isGroupOpen = !navigationState.closedGroups.includes(group.id)
         const groupActive = group.id === 'places' ? placeManagementActive : group.items.some(item => isCurrentPath(pathname, item.path))
         const currentLabel = group.id === 'places'
-          ? PLACE_MANAGEMENT_CHILDREN.find(item => isCurrentPath(pathname, item.path))?.label ?? '장소 관리'
+          ? PLACE_MANAGEMENT_CHILDREN.find(item => isCurrentPath(pathname, item.path))?.label ?? ADMIN_PLACES.label
           : group.items.find(item => isCurrentPath(pathname, item.path))?.label
 
         return (
@@ -135,14 +69,14 @@ export function AdminNavigationMenu() {
                 <S.PlaceToolbar $active={placeManagementActive}>
                   <S.PlaceToolbarLink
                     type="button"
-                    $active={pathname === '/places'}
-                    aria-current={pathname === '/places' ? 'page' : undefined}
+                    $active={pathname === ADMIN_PLACES.path}
+                    aria-current={pathname === ADMIN_PLACES.path ? 'page' : undefined}
                     onClick={() => {
-                      navigate('/places')
+                      navigate(ADMIN_PLACES.path)
                     }}
                   >
-                    <S.MaterialIcon aria-hidden="true">location_on</S.MaterialIcon>
-                    <span>장소 관리</span>
+                    <S.MaterialIcon aria-hidden="true">{ADMIN_PLACES.icon}</S.MaterialIcon>
+                    <span>{ADMIN_PLACES.label}</span>
                   </S.PlaceToolbarLink>
                   <S.PlaceToolbarToggle
                     type="button"

@@ -16,7 +16,7 @@ import * as S from './Community.styles'
 export function CommunityShell({ title, children }: { title: string; children: ReactNode }) {
   const { user } = useAuth()
 
-  return <AdminLayout identifier={user?.username || '관리자'} profileAppearance="text"
+  return <AdminLayout identifier={user?.username || '관리자'}
       header={<>
         <Shell.TopTitleGroup><Shell.TopTitle>{title}</Shell.TopTitle></Shell.TopTitleGroup><Shell.TopActions><AdminNotificationButton /></Shell.TopActions>
       </>}>

@@ -1,0 +1,54 @@
+import { createContext, useContext, useLayoutEffect, useSyncExternalStore } from 'react'
+import type { AssistantDetail } from './assistantTools'
+
+type PlaceDetailResult = { locationKey: string; placeId: number; status: 'ready' | 'failed' }
+const noPlaceResult = () => null
+const noopSubscribe = () => () => {}
+
+export const AssistantDetailContext = createContext<ReturnType<typeof createAssistantDetailRegistry> | null>(null)
+
+export function useAssistantDetail(detail: AssistantDetail | null) {
+  const context = useContext(AssistantDetailContext)
+  useLayoutEffect(() => {
+    if (context && detail) return context.register(detail)
+  }, [context, detail])
+}
+
+export function useReportAssistantPlaceResult(locationKey: string, placeId: number | undefined, status: PlaceDetailResult['status'] | null) {
+  const context = useContext(AssistantDetailContext)
+  useLayoutEffect(() => {
+    if (context && placeId && status) return context.registerPlaceResult({ locationKey, placeId, status })
+  }, [context, locationKey, placeId, status])
+}
+
+export function useAssistantPlaceResult() {
+  const context = useContext(AssistantDetailContext)
+  return useSyncExternalStore(context?.subscribeToPlaceResult ?? noopSubscribe, context?.readPlaceResult ?? noPlaceResult, noPlaceResult)
+}
+
+export function createAssistantDetailRegistry() {
+  let current: { detail: AssistantDetail } | null = null
+  let placeResult: PlaceDetailResult | null = null
+  const listeners = new Set<() => void>()
+  const publish = (value: PlaceDetailResult | null) => {
+    placeResult = value
+    listeners.forEach(listener => listener())
+  }
+  return {
+    register(detail: AssistantDetail) {
+      const registration = { detail }
+      current = registration
+      return () => { if (current === registration) current = null }
+    },
+    read: () => current?.detail ?? null,
+    registerPlaceResult(result: PlaceDetailResult) {
+      publish(result)
+      return () => { if (placeResult === result) publish(null) }
+    },
+    readPlaceResult: () => placeResult,
+    subscribeToPlaceResult(listener: () => void) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  }
+}

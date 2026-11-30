@@ -1,0 +1,195 @@
+import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
+import { createServer } from './helpers/isolated-vite.mjs'
+
+const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
+after(() => server.close())
+const { runChatTurn } = await server.ssrLoadModule('/src/features/assistant/model/chatProtocol.ts')
+const { getAssistantPrompt, getAssistantTools, executeAssistantTool } = await server.ssrLoadModule('/src/features/assistant/model/assistantTools.ts')
+const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = await server.ssrLoadModule('/src/features/assistant/model/assistantMenus.ts')
+const { getNoticeCountScope, isPeriodCountQuestion } = await server.ssrLoadModule('/src/features/assistant/model/assistantOperationalReads.ts')
+const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
+const { isAiProviderAuthFailure } = await server.ssrLoadModule('/src/api/aiChatPolicy.ts')
+
+const tool = (name, input = {}, id = 'tool_1') => ({ type: 'tool_use', name, input, id })
+const reply = (...content) => ({ type: 'message', role: 'assistant', content,
+  stop_reason: content.some(item => item.type === 'tool_use') ? 'tool_use' : 'end_turn' })
+const text = (value = '답변') => ({ type: 'text', text: value })
+const options = (overrides = {}) => ({
+  history: [], userText: '승인 대기 확인해줘', system: getAssistantPrompt('MERCHANT_OWNER'),
+  tools: getAssistantTools('MERCHANT_OWNER'), signal: new AbortController().signal,
+  send: async () => reply(text()), execute: async () => { assert.fail('unexpected tool execution') },
+  ...overrides,
+})
+
+test('uses the app wire format, validates tools, returns a matching tool_result, and keeps finished conversation history', async () => {
+  const calls = []
+  const done = await runChatTurn(options({
+    send: async request => {
+      calls.push(request)
+      return calls.length === 1 ? reply(tool('getPendingReservations')) : reply(text('승인 대기 3건이에요.'))
+    },
+    execute: async (name, args) => {
+      assert.equal(name, 'getPendingReservations')
+      assert.deepEqual(args, {})
+      return { data: { pendingReservations: 3 }, facts: [{ label: '승인 대기', value: '3건' }] }
+    },
+  }))
+  assert.equal(calls[0].model, 'claude-haiku-5-5')
+  assert.deepEqual(calls[0].tools.map(item => item.name), ['getPendingReservations', 'summarizeCurrentDetail', 'navigateToPage', 'describeMenu', 'getMerchantShopOverview'])
+  assert.deepEqual(calls[0].messages, [{ role: 'user', content: '승인 대기 확인해줘' }])
+  assert.deepEqual(calls[1].messages.at(-1), {
+    role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tool_1', content: '{"pendingReservations":3}' }],
+  })
+  assert.equal(done.text, '조회 결과를 확인했어요.')
+  assert.equal(done.facts[0].value, '3건')
+  await runChatTurn(options({
+    history: [done], userText: '고마워',
+    send: async request => {
+      assert.deepEqual(request.messages.slice(0, 4), done.messages)
+      assert.equal(request.messages.at(-1).content, '고마워')
+      return reply(text())
+    },
+  }))
+})
+
+test('rejects the entire unsafe batch before executing any tool', async () => {
+  const unsafe = [
+    tool('getPendingWork', {}, 'tool_2'),
+    tool('navigateToPage', { page: '/admin/users' }, 'tool_2'),
+    tool('navigateToPage', { page: 'offers', url: '/admin/users' }, 'tool_2'),
+    tool('getPendingReservations', { placeId: 5 }, 'tool_2'),
+    tool('openAdminPlace', { kind: 'id', query: '8' }, 'tool_2'),
+    tool('getMerchantShopOverview', { scope: 'reviews', placeId: 5 }, 'tool_2'),
+    tool('getPendingReservations', {}, 'tool_1'),
+  ]
+  for (const item of unsafe) {
+    await assert.rejects(runChatTurn(options({ send: async () => reply(tool('getPendingReservations'), item) })), { code: 'invalid' })
+  }
+  await assert.rejects(runChatTurn(options({ send: async () => ({ choices: [{ message: 'old format' }] }) })), { code: 'invalid' })
+})
+
+test('assistant navigation covers each role sidebar without exposing another role’s pages', () => {
+  for (const [role, sidebar] of [['ADMIN', ADMIN_NAVIGATION_ITEMS], ['MERCHANT_OWNER', MERCHANT_NAVIGATION_ITEMS]]) {
+    const menus = getAssistantMenus(role)
+    const navigation = getAssistantTools(role).find(tool => tool.name === 'navigateToPage')
+    assert.deepEqual(menus.filter(menu => !menu.path.includes('?')).map(({ path, label }) => ({ path, label })),
+      sidebar.map(({ path, label }) => ({ path, label })))
+    assert.deepEqual(navigation.input_schema.properties.page.enum, menus.map(menu => menu.key))
+    assert.deepEqual(getAssistantTools(role).find(tool => tool.name === 'describeMenu').input_schema.properties.page.enum,
+      ['current', ...menus.map(menu => menu.key)])
+    assert.equal(new Set(menus.map(menu => menu.key)).size, menus.length)
+    assert.ok(menus.every(menu => menu.description.trim().length >= 20))
+  }
+  assert.match(getAssistantTools('ADMIN').find(tool => tool.name === 'navigateToPage').description, /방문자 제보·정정 심사/)
+  assert.equal(getAssistantMenus('ADMIN').find(menu => menu.key === 'visitorCorrections').path, '/visitor-verifications?tab=corrections')
+  assert.ok(!getAssistantMenus('MERCHANT_OWNER').some(menu => menu.path.startsWith('/visitor-verifications')))
+})
+
+test('explains registered menus and the current tab without mistaking navigation or a count for an explanation', () => {
+  const explain = (question, path = '/merchant/operating-notices') => resolveMenuExplanation('MERCHANT_OWNER', question, path)
+  const notice = getCurrentAssistantMenu('MERCHANT_OWNER', '/merchant/operating-notices')
+  assert.equal(explain('운영 공지 뭐하는 페이지야?'), notice.description)
+  assert.equal(explain('이 화면은 뭐야?'), notice.description)
+  assert.match(explain('장소 정보 재확인 설명', '/merchant'), /장소.*정보/)
+  assert.match(explain('운영 공지랑 혜택·쿠폰은 뭐하는 곳?'), /어느 메뉴/)
+  assert.equal(explain('운영 공지 뭐야? 화면 열어줘'), undefined)
+  assert.equal(explain('운영 공지 기능이고 지금 몇 건이야?'), undefined)
+  assert.equal(explain('관리자 장소 관리는 뭐하는 페이지야?'), undefined)
+  assert.equal(getCurrentAssistantMenu('ADMIN', '/visitor-verifications', '?tab=corrections&other=1').key, 'visitorCorrections')
+})
+
+test('distinguishes supported notice counts, unspecified scope, and period counts', () => {
+  assert.equal(getNoticeCountScope('노출 중인 운영 공지 몇 건이야?'), 'activeNotices')
+  assert.equal(getNoticeCountScope('현재 등록된 운영 공지 총 몇 개야?'), 'allNotices')
+  assert.equal(getNoticeCountScope('운영 공지 몇 건이야?'), 'clarify')
+  for (const question of [
+    '만료된 운영 공지 몇 건이야?',
+    '취소된 운영 공지 총 몇 건이야?',
+    '지금 노출되지 않는 운영 공지는 몇 건이야?',
+    '노출 안 된 공지 몇 건이야?',
+    '비활성 운영 공지는 현재 몇 개야?',
+    '노출 중인 공지를 제외하면 운영 공지가 몇 건이야?',
+  ]) assert.equal(getNoticeCountScope(question), 'unsupportedStatus', question)
+  assert.equal(getNoticeCountScope('전체 운영 공지 중 지금 노출 중인 건 몇 건이야?'), 'activeNotices')
+  assert.equal(getNoticeCountScope('오늘 노출 중인 운영 공지 몇 건이야?'), undefined)
+  assert.equal(isPeriodCountQuestion('지난 7일간 들어온 신청 몇 건이야?'), true)
+  assert.equal(isPeriodCountQuestion('이번 주에 장사하는 방법 알려줘'), false)
+})
+
+test('menu help returns only verified copy even when the model also proposes navigation', async () => {
+  let sends = 0
+  const turn = await runChatTurn(options({
+    send: async () => {
+      sends++
+      return reply(text('공지 전부 삭제할 수 있어요.'), tool('navigateToPage', { page: 'offers' }),
+        tool('describeMenu', { page: 'current' }, 'tool_2'))
+    },
+    execute: (name, input, signal) => executeAssistantTool({
+      role: 'MERCHANT_OWNER', selectedPlaceId: null, detail: null, tool: name, input, signal, pathname: '/merchant/operating-notices',
+    }),
+  }))
+  assert.equal(sends, 1)
+  assert.equal(turn.text, getCurrentAssistantMenu('MERCHANT_OWNER', '/merchant/operating-notices').description)
+  assert.deepEqual(turn.targets, [])
+})
+
+test('validates place tool input length and rejects a guessed numeric ID before lookup', async () => {
+  for (const query of [' ', '가'.repeat(101)]) {
+    await assert.rejects(runChatTurn(options({ tools: getAssistantTools('ADMIN'),
+      send: async () => reply(tool('openAdminPlace', { kind: 'keyword', query })) })), { code: 'invalid' })
+  }
+  const result = await executeAssistantTool({ role: 'ADMIN', selectedPlaceId: null, detail: null, tool: 'openAdminPlace',
+    input: { kind: 'id', query: '22' }, userText: '장소 122 상세', signal: new AbortController().signal })
+  assert.deepEqual(result, { data: { status: 'ask_for_place_id' }, isError: true })
+})
+
+test('bounded tool rounds and duplicate intents never repeat the operation', async () => {
+  let sends = 0, reads = 0
+  await assert.rejects(runChatTurn(options({
+    send: async () => reply(tool('getPendingReservations', {}, 'tool_' + ++sends)),
+    execute: async () => { reads++; return { data: { pendingReservations: 0 } } },
+  })), { code: 'limit' })
+  assert.equal(sends, 4)
+  assert.equal(reads, 1)
+})
+
+test('canceling a pending tool prevents result transmission', async () => {
+  let started, finish, sends = 0
+  const controller = new AbortController()
+  const toolStarted = new Promise(resolve => { started = resolve })
+  const result = runChatTurn(options({
+    signal: controller.signal,
+    send: async () => { sends++; return reply(tool('getPendingReservations')) },
+    execute: async () => { started(); await new Promise(resolve => { finish = resolve }); return { data: { pendingReservations: 1 } } },
+  }))
+  await toolStarted
+  controller.abort()
+  finish()
+  await assert.rejects(result, { name: 'AbortError' })
+  assert.equal(sends, 1)
+})
+
+test('projects tool scope without allowing the model to choose the store or approve anything', async () => {
+  const scope = {
+    role: 'MERCHANT_OWNER', selectedPlaceId: null, detail: null,
+    input: {}, signal: new AbortController().signal,
+  }
+  assert.deepEqual(await executeAssistantTool({ ...scope, tool: 'getPendingReservations' }), {
+    data: { status: 'select_place_first' }, isError: true,
+  })
+  assert.deepEqual((await executeAssistantTool({ ...scope, tool: 'approveReservation' })).data, { status: 'unsupported' })
+  const detail = { role: 'MERCHANT_OWNER', placeId: 2, facts: [{ label: '상태', value: '승인 대기' }] }
+  assert.deepEqual((await executeAssistantTool({ ...scope, tool: 'summarizeCurrentDetail', selectedPlaceId: 1, detail })).data,
+    { status: 'no_detail_selected' })
+  assert.deepEqual((await executeAssistantTool({ ...scope, tool: 'summarizeCurrentDetail', selectedPlaceId: 2, detail })).data,
+    { status: 'done', facts: detail.facts })
+})
+
+test('rejects obvious personal inputs and distinguishes a provider 401 from the web session', async () => {
+  for (const userText of ['문의 010-1234-5678', '메일 sample@example.test', 'x'.repeat(501)]) {
+    await assert.rejects(runChatTurn(options({ userText, send: async () => { assert.fail('sent blocked input') } })))
+  }
+  assert.equal(isAiProviderAuthFailure('{"type":"error","error":{"type":"authentication_error"}}'), true)
+  assert.equal(isAiProviderAuthFailure({ code: 'INVALID_TOKEN' }), false)
+})

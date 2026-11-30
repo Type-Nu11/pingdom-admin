@@ -65,6 +65,7 @@ test('source, tests and inspection scripts do not reference relocated paths exce
 test('cross-feature place access is explicit and never loads the page through a shared barrel', () => {
   const allowed = new Map([
     ['src/api/adminTargetSearchApi.ts', ['api/adminPlaceApi.ts']],
+    ['src/features/assistant/model/assistantPlaces.ts', ['api/adminPlaceApi.ts']],
     ['src/app/router/Router.tsx', ['pages/PlaceManagePage.tsx']],
     ['src/features/admin/reservations/pages/AdminReservationReviewPage.tsx', ['components/PlaceDetailLink.tsx']],
     ['src/features/admin/merchantApplications/pages/MerchantPlaceApplicationReviewPage.tsx', ['components/PlaceDetailLink.tsx']],

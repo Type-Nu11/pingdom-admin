@@ -22,7 +22,6 @@ const defaultParts: AdminLayoutParts = {
 type Props = {
   identifier: string
   profileLabel?: string
-  profileAppearance?: 'standard' | 'text'
   parts?: AdminLayoutParts
   icon?: ElementType
   header: ReactNode
@@ -31,7 +30,7 @@ type Props = {
 }
 
 // Used at the existing page boundary, not as a new persistent route/provider.
-export function AdminLayout({ identifier, profileLabel, profileAppearance = 'standard',
+export function AdminLayout({ identifier, profileLabel,
   parts: S = defaultParts, icon: Icon = MaterialIcon, header, children, overlays }: Props) {
   const { logout } = useAuth()
   const navigate = useNavigate()
@@ -52,13 +51,13 @@ export function AdminLayout({ identifier, profileLabel, profileAppearance = 'sta
           <S.SideMenu><AdminNavigationMenu /></S.SideMenu>
           <S.SideFooter>
             <S.AdminProfile aria-label={profileLabel}>
-              {profileAppearance === 'standard' ? <S.AdminProfileIcon>
+              <S.AdminProfileIcon>
                 <Icon aria-hidden="true">admin_panel_settings</Icon>
-              </S.AdminProfileIcon> : null}
+              </S.AdminProfileIcon>
               <S.AdminProfileText><strong>{identifier}</strong><span>관리자</span></S.AdminProfileText>
             </S.AdminProfile>
             <S.LogoutButton type="button" onClick={handleLogout}>
-              {profileAppearance === 'standard' ? <><Icon aria-hidden="true">logout</Icon><span>로그아웃</span></> : '로그아웃'}
+              <Icon aria-hidden="true">logout</Icon><span>로그아웃</span>
             </S.LogoutButton>
           </S.SideFooter>
         </S.SideNav>

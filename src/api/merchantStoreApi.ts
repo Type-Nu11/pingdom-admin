@@ -127,9 +127,9 @@ export function getMerchantPlaceDetail(placeId: number) {
   return request
 }
 
-export async function getMerchantPlaceOperating(placeId: number) {
+export async function getMerchantPlaceOperating(placeId: number, signal?: AbortSignal) {
   const { data } = await customAxios.get<MerchantPlaceOperating>(
-    `${MERCHANT_OWNER_PATH}/places/${placeId}/operating`
+    `${MERCHANT_OWNER_PATH}/places/${placeId}/operating`, signal ? { signal } : undefined
   )
   return data
 }
@@ -209,10 +209,10 @@ export async function deleteMerchantPlaceMedia(placeId: number, mediaId: number)
   await customAxios.delete<void>(`${MERCHANT_OWNER_PATH}/places/${placeId}/media/${mediaId}`)
 }
 
-export async function getMerchantPlaceReviews(placeId: number, page = 1, limit = 20) {
+export async function getMerchantPlaceReviews(placeId: number, page = 1, limit = 20, signal?: AbortSignal) {
   const { data } = await customAxios.get<MerchantPlaceReviewPageResponse>(
     `${MERCHANT_OWNER_PATH}/places/${placeId}/reviews`,
-    { params: { page, limit } },
+    { params: { page, limit }, ...(signal ? { signal } : {}) },
   )
   return data
 }
@@ -229,10 +229,10 @@ export async function createMerchantPlaceReviewDeletionRequest(
   return data
 }
 
-export async function getMerchantCampaigns(params: { page?: number; limit?: number } = {}) {
+export async function getMerchantCampaigns(params: { page?: number; limit?: number } = {}, signal?: AbortSignal) {
   const { data } = await customAxios.get<MerchantCampaignPageResponse>(
     `${MERCHANT_OWNER_PATH}/campaigns`,
-    { params: { page: 1, limit: 20, ...params } }
+    { params: { page: 1, limit: 20, ...params }, ...(signal ? { signal } : {}) }
   )
   return data
 }
@@ -291,10 +291,10 @@ export async function updateMerchantBrand(brandId: number, request: MerchantBran
   return data
 }
 
-export async function getMerchantOffers(params: { page?: number; limit?: number; placeId?: number; status?: MerchantOffer['status'] } = {}) {
+export async function getMerchantOffers(params: { page?: number; limit?: number; placeId?: number; status?: MerchantOffer['status'] } = {}, signal?: AbortSignal) {
   const { data } = await customAxios.get<MerchantOfferPageResponse>(
     `${MERCHANT_OWNER_PATH}/offers`,
-    { params: { page: 1, limit: 20, ...params } }
+    { params: { page: 1, limit: 20, ...params }, ...(signal ? { signal } : {}) }
   )
   return data
 }
@@ -464,10 +464,10 @@ function isReservation(value: MerchantReservation) {
       .every(field => field == null || typeof field === 'string')
 }
 
-export async function getMerchantReservations(query: MerchantReservationQuery = {}) {
+export async function getMerchantReservations(query: MerchantReservationQuery = {}, signal?: AbortSignal) {
   const { data } = await customAxios.get<MerchantReservationPageResponse>(
     `${MERCHANT_OWNER_PATH}/reservations`,
-    { params: { page: 1, limit: 20, ...query } },
+    { params: { page: 1, limit: 20, ...query }, signal },
   )
   if (!data || !Array.isArray(data.reservations) || !data.reservations.every(isReservation)
     || !Number.isSafeInteger(data.page) || data.page < 1
@@ -586,9 +586,10 @@ export async function stopMerchantVerifiedBoostExecution(executionId: number) {
   return data
 }
 
-export async function getMerchantOperatingNotices(placeId: number) {
+export async function getMerchantOperatingNotices(placeId: number, signal?: AbortSignal) {
   const { data } = await customAxios.get<MerchantOperatingNoticeListResponse>(
-    `${MERCHANT_OWNER_PATH}/places/${placeId}/operating-notices`
+    `${MERCHANT_OWNER_PATH}/places/${placeId}/operating-notices`,
+    signal ? { signal } : undefined,
   )
   return data
 }

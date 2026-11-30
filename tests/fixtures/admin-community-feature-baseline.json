@@ -133,7 +133,7 @@
       ]
     },
     "src/features/admin/community/components/CommunityShared.tsx": {
-      "nonImportHash": "1e6f23eb0e548043313281d0de4aa9d08b4d9894ce3723904d4f3218f432e6da",
+      "nonImportHash": "4f7c15997a198234d733ca30bc5e8d40fca2d45e26ef5c61f907c207b5745e3f",
       "imports": [
         {
           "clause": "{ AdminLayout }",
@@ -348,8 +348,9 @@
   "externalConsumers": [
     "src/api/adminPendingWorkApi.ts -> src/features/admin/community/api/adminCommunityApi.ts",
     "src/app/router/Router.tsx -> src/features/admin/community/pages/CommunityContentPage.tsx",
-    "src/app/router/Router.tsx -> src/features/admin/community/pages/CommunityReportsPage.tsx"
+    "src/app/router/Router.tsx -> src/features/admin/community/pages/CommunityReportsPage.tsx",
+    "src/features/assistant/model/assistantTools.ts -> src/features/admin/community/api/adminCommunityApi.ts"
   ],
-  "apiInventoryCount": 202,
-  "apiInventoryHash": "8964306345cd25e5029d67eaf9549bf2962c6808d6ae5cdda519b48985761372"
+  "apiInventoryCount": 203,
+  "apiInventoryHash": "ed235db41b66b04d32d98c008a66e054667d63ad1607ced3fc75cd20c56f9d16"
 }

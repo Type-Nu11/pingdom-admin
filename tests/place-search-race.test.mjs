@@ -11,7 +11,7 @@ const { createRoot } = await import('react-dom/client')
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { useMerchantPlaceApplications } = await server.ssrLoadModule('/src/hooks/useMerchantPlaceApplications.ts')
+const { useMerchantPlaceApplications } = await server.ssrLoadModule('/src/features/merchant/placeApplication/hooks/useMerchantPlaceApplications.ts')
 const response = (config, data) => ({ config, data, status: 200, statusText: 'OK', headers: {} })
 let root, state, pending
 const auth = { clearAuth() {} }

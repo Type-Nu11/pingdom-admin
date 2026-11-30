@@ -16,7 +16,7 @@ const { MerchantPlaceContext } = await server.ssrLoadModule('/src/app/providers/
 const { UnsavedChangesProvider } = await server.ssrLoadModule('/src/components/common/UnsavedChangesProvider.tsx')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 const pages = {}
-for (const [kind, path] of Object.entries(merchantUnsavedPages)) pages[kind] = (await server.ssrLoadModule(`/src/pages/${path}.tsx`)).default
+for (const [kind, path] of Object.entries(merchantUnsavedPages)) pages[kind] = (await server.ssrLoadModule(`/src/features/merchant/${path}.tsx`)).default
 let root, router, calls, failure, queryFailure, gate, data
 const button = (text, scope = document) => [...scope.querySelectorAll('button')].find(element => element.textContent.trim() === text)
 const confirmation = () => [...document.querySelectorAll('[role="dialog"]')].find(element => element.textContent.includes('저장하지 않은 변경'))

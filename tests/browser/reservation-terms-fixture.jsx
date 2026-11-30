@@ -4,7 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AuthContext } from '../../src/app/providers/AuthContext'
 import { MerchantPlaceContext } from '../../src/app/providers/MerchantPlaceContext'
 import { UnsavedChangesProvider } from '../../src/components/common/UnsavedChangesProvider'
-import Page from '../../src/pages/merchantReservationSetup/MerchantReservationSetupPage'
+import Page from '../../src/features/merchant/reservationSetup/pages/MerchantReservationSetupPage'
 import { GlobalStyle } from '../../src/styles/globalStyle'
 import client from '../../src/api/customAxios'
 

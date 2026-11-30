@@ -12,8 +12,8 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceContext } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { useMerchantPlaceOperations } = await server.ssrLoadModule('/src/hooks/useMerchantPlaceOperations.ts')
-const { useMerchantReservationSetup } = await server.ssrLoadModule('/src/hooks/useMerchantReservationSetup.ts')
+const { useMerchantPlaceOperations } = await server.ssrLoadModule('/src/features/merchant/placeOperations/hooks/useMerchantPlaceOperations.ts')
+const { useMerchantReservationSetup } = await server.ssrLoadModule('/src/features/merchant/reservationSetup/hooks/useMerchantReservationSetup.ts')
 let root, state, failures, placeIds, requests
 const auth = { clearAuth() {} }
 const places = { selectedPlaceId: 1, selectPlace() {}, syncPlaces(ids) { return ids[0] ?? null } }

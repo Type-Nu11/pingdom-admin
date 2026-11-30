@@ -16,7 +16,10 @@ const { MerchantPlaceContext } = await server.ssrLoadModule('/src/app/providers/
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 const { AppDialog } = await server.ssrLoadModule('/src/components/common/AppDialog.tsx')
 const pages = {}
-for (const [kind, path] of [['refund', 'merchantPayments/MerchantPaymentsPage'], ['review', 'merchantPlaceReview/MerchantPlaceReviewPage'], ['response', 'merchantPlaceReverification/MerchantPlaceReverificationPage'], ['selection', 'merchantVerifiedBoost/MerchantVerifiedBoostPage']]) pages[kind] = (await server.ssrLoadModule(`/src/pages/${path}.tsx`)).default
+for (const [kind, path] of [
+  ['refund', 'payments/pages/MerchantPaymentsPage'], ['review', 'placeReview/pages/MerchantPlaceReviewPage'],
+  ['response', 'placeReverification/pages/MerchantPlaceReverificationPage'], ['selection', 'verifiedBoost/pages/MerchantVerifiedBoostPage'],
+]) pages[kind] = (await server.ssrLoadModule(`/src/features/merchant/${path}.tsx`)).default
 pages.stop = pages.selection
 const scenarios = [
   ['refund', '전액 환불', '전액 환불', '닫기', '/merchant-owner/payments/1/refund'],

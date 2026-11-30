@@ -1,11 +1,11 @@
-import { getAdminPlaceDuplicateGroups, getAdminPlaceDuplicateReviewCandidates } from './adminPlaceMergeApi'
-import { getAdminPlaceInformationReports } from './adminPlaceVerificationApi'
-import { getAdminScoutFieldReports, getAdminScoutProfiles } from './adminScoutApi'
-import { getAdminTrustScoreAnomalies } from './adminTrustScoreApi'
-import { getAdminVisitorVerificationCorrections, getAdminVisitorVerificationReports } from './adminVisitorVerificationApi'
-import { getAdminMerchantPlaceApplications } from './adminMerchantPlaceApplicationApi'
-import { getAdminPlaceReviewDeletionRequests } from './adminPlaceReviewDeletionApi'
-import { getCommunityReports } from './adminCommunityApi'
+import { getAdminPlaceDuplicateGroups, getAdminPlaceDuplicateReviewCandidates } from '../features/admin/placeMerge/api/adminPlaceMergeApi'
+import { getAdminPlaceInformationReports } from '../features/admin/placeVerification/api/adminPlaceVerificationApi'
+import { getAdminScoutFieldReports, getAdminScoutProfiles } from '../features/admin/scout/api/adminScoutApi'
+import { getAdminTrustScoreAnomalies } from '../features/admin/trustScore/api/adminTrustScoreApi'
+import { getAdminVisitorVerificationCorrections, getAdminVisitorVerificationReports } from '../features/admin/visitorVerification/api/adminVisitorVerificationApi'
+import { getAdminMerchantPlaceApplications } from '../features/admin/merchantApplications/api/adminMerchantPlaceApplicationApi'
+import { getAdminPlaceReviewDeletionRequests } from '../features/admin/placeReviewDeletion/api/adminPlaceReviewDeletionApi'
+import { getCommunityReports } from '../features/admin/community/api/adminCommunityApi'
 
 export interface AdminPendingWorkItem {
   key: string
@@ -61,6 +61,17 @@ export interface AdminPendingWorkSummary {
   checkedCount: number
   failedCount: number
   failures: unknown[]
+}
+
+export async function getAdminPendingCounts(keys: readonly string[]) {
+  return Promise.all(definitions.filter(definition => keys.includes(definition.key)).map(async ({ key, title, load }) => {
+    try {
+      const total = await load()
+      return { key, title, count: Number.isSafeInteger(total) && total >= 0 ? total : null }
+    } catch {
+      return { key, title, count: null }
+    }
+  }))
 }
 
 export async function getAdminPendingWorkSummary(): Promise<AdminPendingWorkSummary> {

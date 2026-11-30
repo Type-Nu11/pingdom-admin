@@ -16,8 +16,8 @@ const { shouldClearAuth } = await server.ssrLoadModule('/src/api/authError.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 const storage = await server.ssrLoadModule('/src/utils/authStorage.ts')
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
-const { useAdminScouts } = await server.ssrLoadModule('/src/hooks/useAdminScouts.ts')
-const { useMerchantOnboarding } = await server.ssrLoadModule('/src/hooks/useMerchantOnboarding.ts')
+const { useAdminScouts } = await server.ssrLoadModule('/src/features/admin/scout/hooks/useAdminScouts.ts')
+const { useMerchantOnboarding } = await server.ssrLoadModule('/src/features/merchant/onboarding/hooks/useMerchantOnboarding.ts')
 const { AdminNotificationProvider } = await server.ssrLoadModule('/src/app/providers/AdminNotificationProvider.tsx')
 const originalAdapter = axios.defaults.adapter
 let root, clears
@@ -79,6 +79,20 @@ test('policy: canceled and non-API errors never clear auth', () => {
   for (const error of [canceled, null, undefined, new Error('failure'), { status: 401 }]) {
     assert.equal(shouldClearAuth(error), false)
   }
+})
+
+test('AI provider 401 does not refresh or end the web login', async () => {
+  storage.saveLoginAuth({ accessToken: token(1, '-old'), role: 'ADMIN', id: 1, username: 'test' })
+  client.defaults.adapter = async config => {
+    assert.equal(config.url, '/ai/chat')
+    const error = failure(401, config)
+    error.response.data = '{"type":"error","error":{"type":"authentication_error"}}'
+    throw error
+  }
+  axios.defaults.adapter = async () => { assert.fail('provider credentials must not trigger a token refresh') }
+  const { sendAssistantMessage } = await server.ssrLoadModule('/src/features/assistant/api/assistantApi.ts')
+  await assert.rejects(sendAssistantMessage({}, new AbortController().signal), { code: 'unavailable' })
+  assert.equal(storage.getStoredAccessToken(), token(1, '-old'))
 })
 
 for (const [name, useHook] of [['admin', useAdminScouts], ['merchant', useMerchantOnboarding], ['notifications', null]]) {

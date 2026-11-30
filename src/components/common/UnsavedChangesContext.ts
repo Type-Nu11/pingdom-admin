@@ -7,5 +7,5 @@ export interface FormProtection {
 
 export const UnsavedChangesContext = createContext<{
   update: (id: string, protection: FormProtection | null) => void
-  request: (action: () => void, id?: string) => void
+  request: (action: () => void, id?: string, onCancel?: () => void) => void
 } | null>(null)

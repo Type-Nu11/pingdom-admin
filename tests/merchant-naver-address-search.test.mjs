@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 const dom = new JSDOM('', { url: 'http://localhost/' })
 for (const key of ['window', 'document', 'localStorage', 'sessionStorage']) globalThis[key] = dom.window[key]
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
-const { searchNaverAddresses: search, getNaverAddressSearchError: message } = await server.ssrLoadModule('/src/api/merchantNaverAddressSearchApi.ts')
+const { searchNaverAddresses: search, getNaverAddressSearchError: message } = await server.ssrLoadModule('/src/features/merchant/locationSearch/api/merchantNaverAddressSearchApi.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 after(async () => { await server.close(); dom.window.close() })
 const item = { roadAddress: '도로 1', jibunAddress: '지번 2', postalCode: null, latitude: 37, longitude: 127 }

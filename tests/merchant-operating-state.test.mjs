@@ -11,10 +11,10 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceProvider } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceProvider.tsx')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { useMerchantPlaceOperations } = await server.ssrLoadModule('/src/hooks/useMerchantPlaceOperations.ts')
-const { useMerchantOperatingNotices } = await server.ssrLoadModule('/src/hooks/useMerchantOperatingNotices.ts')
+const { useMerchantPlaceOperations } = await server.ssrLoadModule('/src/features/merchant/placeOperations/hooks/useMerchantPlaceOperations.ts')
+const { useMerchantOperatingNotices } = await server.ssrLoadModule('/src/features/merchant/operatingNotice/hooks/useMerchantOperatingNotices.ts')
 const { MerchantOperatingSummary } = await server.ssrLoadModule('/src/components/common/MerchantOperatingSummary.tsx')
-const { formatMerchantOperatingTime } = await server.ssrLoadModule('/src/utils/merchantOperatingTime.ts')
+const { formatMerchantOperatingTime } = await server.ssrLoadModule('/src/features/merchant/operatingNotice/model/merchantOperatingTime.ts')
 let root, state, handler, cleared
 const auth = { clearAuth() { cleared++ } }
 const result = (value) => ({ currentlyOperating: value, checkedAt: '2026-09-30T10:00:00', notices: [], regularHours: [], operatingExceptions: [] })

@@ -1,6 +1,6 @@
 import styled from 'styled-components'
 import { adminColors as colors } from '../../styles/theme'
-import { formatMerchantOperatingTime } from '../../utils/merchantOperatingTime'
+import { formatMerchantOperatingTime } from '../../features/merchant/operatingNotice/model/merchantOperatingTime'
 
 const Summary = styled.div`
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;

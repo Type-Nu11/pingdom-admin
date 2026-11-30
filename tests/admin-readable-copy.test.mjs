@@ -6,7 +6,7 @@ import { createServer } from './helpers/isolated-vite.mjs'
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
 after(() => server.close())
 const audit = await server.ssrLoadModule('/src/utils/adminAuditPresentation.ts')
-const notification = await server.ssrLoadModule('/src/utils/adminNotificationLabels.ts')
+const notification = await server.ssrLoadModule('/src/features/admin/notificationOperations/model/adminNotificationLabels.ts')
 const view = { action: 'MERCHANT_PLACE_APPLICATION_ATTACHMENT_VIEWED', targetType: 'MERCHANT_PLACE_APPLICATION_ATTACHMENT', targetId: '2',
   reason: '통합 신청 민감 첨부 메타데이터 조회: REPRESENTATIVE_IMAGE', beforeState: '{}', afterState: '{"applicationId":1}' }
 
@@ -84,14 +84,14 @@ test('notification labels distinguish retrying, failed and final failure without
   assert.equal(notification.DELIVERY_CHANNEL_LABELS.FCM, '앱 푸시')
 })
 test('admin ID examples are ordinary examples, never defaults or real operational data', async () => {
-  for (const path of ['adminReservationReview/AdminReservationReviewPage', 'userRole/UserRolePage', 'trustScore/TrustScorePage']) {
-    const source = await readFile(`src/pages/${path}.tsx`, 'utf8')
+  for (const path of ['src/features/admin/reservations/pages/AdminReservationReviewPage.tsx', 'src/features/admin/userRoles/pages/UserRolePage.tsx', 'src/features/admin/trustScore/pages/TrustScorePage.tsx']) {
+    const source = await readFile(path, 'utf8')
     assert.ok(source.includes('placeholder="예: 123"'))
   }
-  const source = await readFile('src/pages/recommendationMetrics/RecommendationMetricsPage.tsx', 'utf8')
+  const source = await readFile('src/features/admin/recommendationMetrics/pages/RecommendationMetricsPage.tsx', 'utf8')
   assert.ok(source.includes('placeholder="추천 요청 번호를 붙여넣으세요"'))
   assert.doesNotMatch(source, /9f7263d5-65f1-4834-9ca3-86ad2fc4e7d0|추천 requestId|원본 CTR/)
-  const application = await readFile('src/pages/merchantPlaceApplication/MerchantPlaceApplicationPage.tsx', 'utf8')
+  const application = await readFile('src/features/merchant/placeApplication/pages/MerchantPlaceApplicationPage.tsx', 'utf8')
   assert.match(application, /placeholder="\+82-10-1234-5678"/)
   assert.doesNotMatch(application, /4997-7214/)
 })

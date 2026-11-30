@@ -1,4 +1,4 @@
-import type { MerchantReservationConfirmation } from '../types/merchantStore.types'
+import type { MerchantReservationConfirmation } from '../features/merchant/store/types/merchantStore.types'
 import { formatInstantDateTime } from './displayFormat'
 
 function instant(value: string | null) {

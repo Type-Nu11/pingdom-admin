@@ -12,9 +12,9 @@ const { MemoryRouter } = await import('react-router-dom')
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', ssr: { noExternal: ['styled-components'] } })
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { AdminNotificationContext } = await server.ssrLoadModule('/src/app/providers/AdminNotificationContext.ts')
-const { useAdminScouts } = await server.ssrLoadModule('/src/hooks/useAdminScouts.ts')
+const { useAdminScouts } = await server.ssrLoadModule('/src/features/admin/scout/hooks/useAdminScouts.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { default: ScoutPage } = await server.ssrLoadModule('/src/pages/scout/ScoutPage.tsx')
+const { default: ScoutPage } = await server.ssrLoadModule('/src/features/admin/scout/pages/ScoutPage.tsx')
 let root, hook, adapter
 const calls = []
 let authClears = 0

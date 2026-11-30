@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 export const browserCases = [
   ['detector-probes', 'tests/browser/regression-probes.mjs'],
   ['dashboard', 'tests/browser/dashboard-pending.mjs'],
+  ['workspace-layout', 'tests/browser/workspace-layout.mjs'],
   ['accessibility', 'tests/browser/ui-accessibility.mjs'],
   ['web-design-system', 'tests/browser/web-design-system.mjs'],
   ['text-readability', 'tests/browser/text-readability.mjs'],
@@ -27,6 +28,9 @@ export const browserCases = [
   ['reservation-timezone', 'tests/browser/reservation-timezone.mjs'],
   ['trust-score-history', 'tests/browser/trust-score-history.mjs'],
   ['place-dispute-review', 'tests/browser/place-dispute-review.mjs'],
+  ['place-review-structure', 'tests/browser/admin-place-review-structure.mjs'],
+  ['place-tools-structure', 'tests/browser/admin-place-tools-structure.mjs'],
+  ['admin-place-list-flow', 'tests/browser/admin-place-list-flow.mjs'],
   ['data-quality', 'tests/browser/data-quality.mjs'],
   ['residual-contract', 'tests/browser/residual-contract.mjs'],
 ]

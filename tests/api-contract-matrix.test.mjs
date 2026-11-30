@@ -37,12 +37,12 @@ test('missing and alternate APIs are distinct from implemented flows', () => {
   assert.equal(row('PATCH', '/admin/places/{id}/kakao-place-id').status, 'excluded')
 })
 test('unused Claim code is removed without removing onboarding or unified applications', () => {
-  const api = readFileSync('src/api/merchantStoreApi.ts', 'utf8')
+  const api = readFileSync('src/features/merchant/store/api/merchantStoreApi.ts', 'utf8')
   assert.doesNotMatch(api, /MerchantPlaceClaim|\/place-claims/)
-  assert.doesNotMatch(readFileSync('src/types/merchantStore.types.ts', 'utf8'), /MerchantPlaceClaim/)
-  assert.doesNotMatch(readFileSync('src/api/merchantOnboardingApi.ts', 'utf8'), /merchant-verification/)
-  assert.match(readFileSync('src/api/merchantOnboardingApi.ts', 'utf8'), /merchant-owner-profile/)
-  assert.match(readFileSync('src/api/merchantPlaceApplicationApi.ts', 'utf8'), /merchant-place-applications/)
+  assert.doesNotMatch(readFileSync('src/features/merchant/store/types/merchantStore.types.ts', 'utf8'), /MerchantPlaceClaim/)
+  assert.doesNotMatch(readFileSync('src/features/merchant/onboarding/api/merchantOnboardingApi.ts', 'utf8'), /merchant-verification/)
+  assert.match(readFileSync('src/features/merchant/onboarding/api/merchantOnboardingApi.ts', 'utf8'), /merchant-owner-profile/)
+  assert.match(readFileSync('src/features/merchant/placeApplication/api/merchantPlaceApplicationApi.ts', 'utf8'), /merchant-place-applications/)
 })
 test('source inventory resolves helper paths and dynamic actions', () => {
   const inventory = JSON.parse(execFileSync('node', ['scripts/api-source-inventory.mjs'], { encoding: 'utf8' }))

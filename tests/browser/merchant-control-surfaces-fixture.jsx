@@ -7,9 +7,9 @@ import { MerchantControlLayout } from '../../src/app/router/MerchantControlLayou
 import { MerchantPlaceIdentityContext } from '../../src/app/providers/MerchantPlaceIdentityContext'
 import { AdminSelect } from '../../src/components/common/AdminStatusSelect'
 import { AdminDatePicker, AdminDateTimePicker, AdminTimePicker } from '../../src/components/common/AdminDateTimePicker'
-import { MerchantPlaceSelect } from '../../src/components/merchant/MerchantPlaceSelect'
+import { MerchantPlaceSelect } from '../../src/features/merchant/common/components/MerchantPlaceSelect'
 import { AppDialog } from '../../src/components/common/AppDialog'
-import * as S from '../../src/components/merchant/MerchantWorkspace.styles'
+import * as S from '../../src/features/merchant/common/components/MerchantWorkspace.styles'
 import { GlobalStyle } from '../../src/styles/globalStyle'
 import { theme } from '../../src/styles/theme'
 

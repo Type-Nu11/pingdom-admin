@@ -5,7 +5,7 @@ import { AuthContext } from '../../src/app/providers/AuthContext'
 import { MerchantPlaceProvider } from '../../src/app/providers/MerchantPlaceProvider'
 import { UnsavedChangesProvider } from '../../src/components/common/UnsavedChangesProvider'
 import { GlobalStyle } from '../../src/styles/globalStyle'
-import Page from '../../src/pages/merchantMenu/MerchantMenuPage'
+import Page from '../../src/features/merchant/menu/pages/MerchantMenuPage'
 import client from '../../src/api/customAxios'
 import { observeFixtureAdapter } from '../helpers/fixture-adapter.mjs'
 

@@ -11,7 +11,7 @@ test('retired modules and menu entries are removed; old links redirect without m
     'types/adminReport.types.ts', 'types/adminReportAppeal.types.ts',
     'pages/reportedUsers/ReportedUsersPage.tsx', 'pages/reportAppeal/ReportAppealPage.tsx',
   ]) assert.equal(existsSync('src/' + path), false, path)
-  const menu = readFileSync('src/components/navigation/AdminNavigationMenu.tsx', 'utf8')
+  const menu = readFileSync('src/components/navigation/navigationConfig.ts', 'utf8')
   assert.doesNotMatch(menu, /신고 사용자|신고 이의제기|reports\/appeals|reports\/reported-users/)
   const router = readFileSync('src/app/router/Router.tsx', 'utf8')
   for (const path of ['/reports/appeals', '/reports/reported-users']) {
@@ -28,7 +28,7 @@ test('no legacy post processing clients remain; shared media and S3 maintenance 
     '/admin/place-review-deletion-requests', '/merchant-owner/places/{placeId}/media']) {
     assert.ok(inventory.some(r => r.path === path && r.callers.length), path)
   }
-  assert.match(readFileSync('src/types/merchantStore.types.ts', 'utf8'), /sourceMapImageId/)
+  assert.match(readFileSync('src/features/merchant/store/types/merchantStore.types.ts', 'utf8'), /sourceMapImageId/)
 })
 
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react'
-import { getMerchantPlaceDetail } from '../../api/merchantStoreApi'
+import { getMerchantPlaceDetail } from '../../features/merchant/store/api/merchantStoreApi'
 import { shouldClearAuth } from '../../api/authError'
 import { useAuth } from '../../hooks/useAuth'
 import { MerchantPlaceIdentityContext, type MerchantPlaceIdentity } from './MerchantPlaceIdentityContext'

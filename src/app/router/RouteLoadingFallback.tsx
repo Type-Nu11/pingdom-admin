@@ -38,6 +38,12 @@ const RecoveryButton = styled.button`
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  @media (hover: hover) {
+    &:hover {
+      background: ${adminColors.primaryTint};
+      border-color: ${adminColors.primarySoft};
+    }
+  }
   &:focus-visible { outline: 2px solid ${adminColors.primaryForeground}; outline-offset: 2px; }
 `
 

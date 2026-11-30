@@ -13,7 +13,7 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { AdminNotificationContext } = await server.ssrLoadModule('/src/app/providers/AdminNotificationContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { default: Page } = await server.ssrLoadModule('/src/pages/verifiedBoostProduct/VerifiedBoostProductPage.tsx')
+const { default: Page } = await server.ssrLoadModule('/src/features/admin/verifiedBoostProduct/pages/VerifiedBoostProductPage.tsx')
 const auth = { clearAuth() {}, logout: async () => {}, user: { id: 99, username: 'admin', role: 'ADMIN' }, isAuthenticated: true, isAuthReady: true }
 const notifications = { notifications: [], unreadCount: 0, pendingWorkItems: [], pendingWorkCount: 0, status: 'success', pendingWorkStatus: 'success' }
 let root, productStatus, mutationCount

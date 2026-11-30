@@ -42,7 +42,13 @@ test('relocated and new place-owned files have one canonical feature location, w
     assert.equal(existsSync(resolve(root, after)), true, after)
     assert.ok(after.startsWith(feature), after)
   }
-  assert.deepEqual(files(feature.slice(0, -1)).sort(), [...Object.values(moves), feature + 'model/placeStatusLabels.ts'].sort())
+  const newFiles = [
+    'model/placeStatusLabels.ts',
+    'hooks/usePlaceListControls.ts',
+    'hooks/usePlaceMapViewport.ts',
+    'hooks/usePlaceSelection.ts',
+  ]
+  assert.deepEqual(files(feature.slice(0, -1)).sort(), [...Object.values(moves), ...newFiles.map(file => feature + file)].sort())
   assert.equal(existsSync(resolve(root, feature, 'index.ts')), false)
 })
 

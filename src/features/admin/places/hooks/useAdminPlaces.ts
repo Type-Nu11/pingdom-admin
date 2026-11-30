@@ -107,6 +107,8 @@ type LatestAdminPlaceListRequest = {
   category?: AdminPlaceCategory
 }
 
+export type PlaceListLoadResult = 'applied' | 'failed' | 'superseded'
+
 function hasOwnRequestProperty(
   request: AdminPlaceListRequest,
   property: keyof AdminPlaceListRequest
@@ -156,13 +158,14 @@ export function useAdminPlaces({
   const [actionSuccessMessage, setActionSuccessMessage] = useState('')
   useAutoDismissMessage(actionSuccessMessage, setActionSuccessMessage)
   const [placeDetail, setPlaceDetail] = useState<AdminPlaceDetail | null>(null)
+  const [detailRequestPlaceId, setDetailRequestPlaceId] = useState<number | null>(null)
   const [isDetailLoading, setIsDetailLoading] = useState(false)
   const [detailErrorMessage, setDetailErrorMessage] = useState('')
   const [deletingPlaceId, setDeletingPlaceId] = useState<number | null>(null)
   const [updatingPlaceIds, setUpdatingPlaceIds] =
     useState<PlaceUpdateState<number | null>>(EMPTY_PLACE_UPDATE_IDS)
-  const latestRequestIdRef = useRef(0)
-  const latestDetailRequestIdRef = useRef(0)
+  const listRequestRef = useRef<AbortController | null>(null)
+  const detailRequestRef = useRef<AbortController | null>(null)
   const deletingPlaceIdRef = useRef<number | null>(null)
   const updatingPlaceIdsRef = useRef<PlaceUpdateState<number | null>>({
     ...EMPTY_PLACE_UPDATE_IDS,
@@ -208,9 +211,16 @@ export function useAdminPlaces({
     [clearActionSuccessTimeout]
   )
 
-  const fetchAdminPlaces = useCallback(async (request: AdminPlaceListRequest = {}) => {
-    const requestId = latestRequestIdRef.current + 1
-    latestRequestIdRef.current = requestId
+  const cancelPlaceListLoad = useCallback(() => {
+    listRequestRef.current?.abort()
+    listRequestRef.current = null
+    setIsLoading(false)
+  }, [])
+
+  const fetchAdminPlaces = useCallback(async (request: AdminPlaceListRequest = {}): Promise<PlaceListLoadResult> => {
+    listRequestRef.current?.abort()
+    const controller = new AbortController()
+    listRequestRef.current = controller
 
     setIsError(false)
     setErrorMessage('')
@@ -229,47 +239,42 @@ export function useAdminPlaces({
     try {
       setIsLoading(true)
 
-      const data = await getAdminPlaces(nextRequest)
+      const data = await getAdminPlaces(nextRequest, controller.signal)
+      if (listRequestRef.current !== controller) return 'superseded'
 
-      if (requestId === latestRequestIdRef.current) {
-        setPlaces(data.places)
-        setHasListResult(true)
-        setPage(data.page)
-        setTotalCount(data.totalCount)
-        setTotalPages(data.totalPages)
-        setHasNext(data.hasNext)
-        latestListRequestRef.current = {
-          page: data.page,
-          limit: data.limit,
-          sortParam: nextRequest.sortParam,
-          keyword: nextRequest.keyword,
-          category: nextRequest.category,
-        }
+      setPlaces(data.places)
+      setHasListResult(true)
+      setPage(data.page)
+      setTotalCount(data.totalCount)
+      setTotalPages(data.totalPages)
+      setHasNext(data.hasNext)
+      latestListRequestRef.current = {
+        page: data.page,
+        limit: data.limit,
+        sortParam: nextRequest.sortParam,
+        keyword: nextRequest.keyword,
+        category: nextRequest.category,
       }
-
-      return true
+      return 'applied'
     } catch (error) {
-      if (requestId === latestRequestIdRef.current) {
-        setIsError(true)
-        setErrorMessage(getAdminPlaceErrorMessage(error))
-
-        if (shouldClearAuth(error)) {
-          clearAuth()
-        }
-      }
-
+      if (listRequestRef.current !== controller) return 'superseded'
+      setIsError(true)
+      setErrorMessage(getAdminPlaceErrorMessage(error))
+      if (shouldClearAuth(error)) clearAuth()
       logDebugError('관리자 장소 목록 조회 실패', error)
-
-      return false
+      return 'failed'
     } finally {
-      if (requestId === latestRequestIdRef.current) {
+      if (listRequestRef.current === controller) {
+        listRequestRef.current = null
         setIsLoading(false)
       }
     }
   }, [clearActionSuccessMessage, clearAuth])
 
   const clearPlaceDetail = useCallback(() => {
-    latestDetailRequestIdRef.current += 1
+    detailRequestRef.current?.abort()
+    detailRequestRef.current = null
+    setDetailRequestPlaceId(null)
     setPlaceDetail(null)
     setIsDetailLoading(false)
     setDetailErrorMessage('')
@@ -277,36 +282,31 @@ export function useAdminPlaces({
 
   const fetchAdminPlaceDetail = useCallback(
     async (placeId: number) => {
-      const requestId = latestDetailRequestIdRef.current + 1
-      latestDetailRequestIdRef.current = requestId
+      detailRequestRef.current?.abort()
+      const controller = new AbortController()
+      detailRequestRef.current = controller
 
+      setDetailRequestPlaceId(placeId)
       setIsDetailLoading(true)
       setPlaceDetail(null)
       setDetailErrorMessage('')
 
       try {
-        const data = await getAdminPlace(placeId)
-
-        if (requestId === latestDetailRequestIdRef.current) {
-          setPlaceDetail(data)
-        }
-
+        const data = await getAdminPlace(placeId, controller.signal)
+        if (detailRequestRef.current !== controller) return null
+        if (data?.id !== placeId) throw new Error('Unexpected place detail ID')
+        setPlaceDetail(data)
         return data
       } catch (error) {
-        if (requestId === latestDetailRequestIdRef.current) {
-          setPlaceDetail(null)
-          setDetailErrorMessage(getAdminPlaceErrorMessage(error))
-
-          if (shouldClearAuth(error)) {
-            clearAuth()
-          }
-        }
-
+        if (detailRequestRef.current !== controller) return null
+        setPlaceDetail(null)
+        setDetailErrorMessage(getAdminPlaceErrorMessage(error))
+        if (shouldClearAuth(error)) clearAuth()
         logDebugError('관리자 장소 상세 조회 실패', error)
-
         return null
       } finally {
-        if (requestId === latestDetailRequestIdRef.current) {
+        if (detailRequestRef.current === controller) {
+          detailRequestRef.current = null
           setIsDetailLoading(false)
         }
       }
@@ -337,9 +337,9 @@ export function useAdminPlaces({
 
         const isLastItemOnPage = places.length === 1
         const targetPage = isLastItemOnPage && page > 1 ? page - 1 : page
-        const isRefreshSuccess = await fetchAdminPlaces({ page: targetPage })
+        const refreshResult = await fetchAdminPlaces({ page: targetPage })
 
-        if (!isRefreshSuccess) {
+        if (refreshResult === 'failed') {
           setDeleteErrorMessage('장소는 삭제됐지만 목록을 다시 불러오지 못했습니다.')
         }
 
@@ -782,6 +782,9 @@ export function useAdminPlaces({
 
   useEffect(() => {
     return () => {
+      listRequestRef.current?.abort()
+      detailRequestRef.current?.abort()
+      listRequestRef.current = detailRequestRef.current = null
       clearActionSuccessTimeout()
     }
   }, [clearActionSuccessTimeout])
@@ -800,11 +803,13 @@ export function useAdminPlaces({
     updateErrorMessages,
     actionSuccessMessage,
     placeDetail,
+    detailRequestPlaceId,
     isDetailLoading,
     detailErrorMessage,
     deletingPlaceId,
     updatingPlaceIds,
     fetchAdminPlaces,
+    cancelPlaceListLoad,
     fetchAdminPlaceDetail,
     clearPlaceDetail,
     clearUpdateErrorMessage,

@@ -28,7 +28,6 @@ interface PlaceOperationPanelProps {
   actionErrorMessage: string
   updatingAction: PlaceOperation | null
   onClose: () => void
-  onDiscoveryStatusUpdated: (status: AdminPlaceDiscoveryStatus) => void
   onUpdateOperatingStatus: (
     placeId: number,
     payload: AdminPlaceOperatingStatusUpdateRequest
@@ -210,7 +209,6 @@ export function PlaceOperationPanel({
   actionErrorMessage,
   updatingAction,
   onClose,
-  onDiscoveryStatusUpdated,
   onUpdateOperatingStatus,
   onUpdateDiscoveryStatus,
   onUpdateOperatingSchedule,
@@ -298,7 +296,6 @@ export function PlaceOperationPanel({
     })
 
     if (isSuccess) {
-      onDiscoveryStatusUpdated(discoveryStatus)
       onClose()
     }
   }

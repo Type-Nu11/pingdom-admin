@@ -24,13 +24,13 @@ import { useAdminPlaces } from '../hooks/useAdminPlaces'
 import { usePlaceListControls } from '../hooks/usePlaceListControls'
 import { usePlaceMapViewport } from '../hooks/usePlaceMapViewport'
 import { usePlaceSelection } from '../hooks/usePlaceSelection'
+import { usePlaceDialogState } from '../hooks/usePlaceDialogState'
 import { DISCOVERY_STATUS_LABELS, OPERATING_STATUS_LABELS } from '../model/placeStatusLabels'
 import { useAuth } from '../../../../hooks/useAuth'
 import { getPlaceCategoryLabel } from '../../../../utils/placeCategory'
 import type {
   AdminPlaceBasicInformationUpdateRequest,
   AdminPlaceCoordinatesUpdateRequest,
-  AdminPlaceDetail,
   AdminPlaceGeocodingUpdateRequest,
 } from '../types/adminPlace.types'
 import * as S from './PlaceManagePage.styles'
@@ -42,20 +42,10 @@ function PlaceManagePage() {
   const { key: locationKey } = useLocation()
   const { user } = useAuth()
   const [isPlacePanelCollapsed, setIsPlacePanelCollapsed] = useState(false)
-  const [deleteConfirmPlace, setDeleteConfirmPlace] =
-    useState<AdminPlaceDetail | null>(null)
-  const [placeOperation, setPlaceOperation] = useState<{
-    action: PlaceOperation
-    place: AdminPlaceDetail
-  } | null>(null)
-  const [touristInfoEditPlace, setTouristInfoEditPlace] =
-    useState<AdminPlaceDetail | null>(null)
-  const [operatingNoticePlace, setOperatingNoticePlace] =
-    useState<AdminPlaceDetail | null>(null)
-  const [initialNoticeAction, setInitialNoticeAction] = useState<AdminPlaceNoticeAction>('create')
-  const [dataCorrectionPlace, setDataCorrectionPlace] =
-    useState<AdminPlaceDetail | null>(null)
-  const [initialCorrectionMode, setInitialCorrectionMode] = useState<PlaceDataCorrectionAction>('basic-information')
+  const { resetDialogs,
+    deleteConfirmPlace, setDeleteConfirmPlace, placeOperation, setPlaceOperation, touristInfoEditPlace, setTouristInfoEditPlace,
+    operatingNoticePlace, setOperatingNoticePlace, initialNoticeAction, setInitialNoticeAction, dataCorrectionPlace, setDataCorrectionPlace, initialCorrectionMode, setInitialCorrectionMode,
+  } = usePlaceDialogState()
   const {
     places,
     page,
@@ -91,13 +81,6 @@ function PlaceManagePage() {
   } = useAdminPlaces({
     limit: ADMIN_PLACE_PAGE_SIZE,
   })
-  const resetDialogs = useCallback(() => {
-    setDeleteConfirmPlace(null)
-    setPlaceOperation(null)
-    setTouristInfoEditPlace(null)
-    setOperatingNoticePlace(null)
-    setDataCorrectionPlace(null)
-  }, [])
   const selection = usePlaceSelection({ placeDetail: loadedPlaceDetail, detailRequestPlaceId,
     isDetailLoading: detailLoading, detailErrorMessage: detailLoadError, clearPlaceDetail, fetchAdminPlaceDetail, resetDialogs })
   const { selectedPlace, detail: placeDetail, loading: isDetailLoading, error: detailErrorMessage, close: handleClosePlaceDetail } = selection
@@ -174,7 +157,7 @@ function PlaceManagePage() {
     }
 
     setDeleteConfirmPlace(null)
-  }, [deletingPlaceId])
+  }, [deletingPlaceId, setDeleteConfirmPlace])
 
   const handleDeleteCompleted = () => {
     setDeleteConfirmPlace(null)
@@ -199,7 +182,7 @@ function PlaceManagePage() {
     }
 
     setPlaceOperation(null)
-  }, [placeOperation, updatingPlaceIds])
+  }, [placeOperation, setPlaceOperation, updatingPlaceIds])
 
   const handleOpenTouristInfo = () => {
     if (!placeDetail || updatingPlaceIds['tourist-info'] !== null) {
@@ -216,7 +199,7 @@ function PlaceManagePage() {
     }
 
     setTouristInfoEditPlace(null)
-  }, [updatingPlaceIds])
+  }, [setTouristInfoEditPlace, updatingPlaceIds])
 
   const openOperatingNotices = (initialAction: AdminPlaceNoticeAction = 'create') => {
     if (!placeDetail) {
@@ -237,7 +220,7 @@ function PlaceManagePage() {
     }
 
     setOperatingNoticePlace(null)
-  }, [noticeRunningActions])
+  }, [noticeRunningActions, setOperatingNoticePlace])
 
   const openDataCorrection = (initialMode: PlaceDataCorrectionAction = 'basic-information') => {
     if (!placeDetail || activeDataCorrectionAction) {
@@ -257,7 +240,7 @@ function PlaceManagePage() {
     }
 
     setDataCorrectionPlace(null)
-  }, [activeDataCorrectionAction])
+  }, [activeDataCorrectionAction, setDataCorrectionPlace])
 
   useRegisterAssistantPlaceActions((action, expectedLocationKey, expectedPlaceId) => {
     if (expectedLocationKey !== locationKey || inspectorResult !== 'ready' || placeDetail?.id !== expectedPlaceId

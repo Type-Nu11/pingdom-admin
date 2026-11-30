@@ -44,6 +44,9 @@ test('relocated and new place-owned files have one canonical feature location, w
   }
   const newFiles = [
     'model/placeStatusLabels.ts',
+    'model/adminPlaceError.ts',
+    'hooks/useAdminPlaceMutations.ts',
+    'hooks/usePlaceDialogState.ts',
     'hooks/usePlaceListControls.ts',
     'hooks/usePlaceMapViewport.ts',
     'hooks/usePlaceSelection.ts',

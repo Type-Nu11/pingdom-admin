@@ -7,37 +7,15 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { AdminNotificationButton } from "../../../../components/adminNotification/AdminNotificationButton";
 import { AdminPagination } from "../../../../components/common/AdminPagination";
 import { useAdminTrustScore } from "../hooks/useAdminTrustScore";
+import { useTrustScoreDialog } from "../hooks/useTrustScoreDialog";
+import { TrustScoreOperationDialog } from "../components/TrustScoreOperationDialog";
+import { ACTIONS, TRIGGERS, int } from "../model/trustScoreDialog";
 import { useAuth } from "../../../../hooks/useAuth";
-import type {
-  TrustScoreAnomaly,
-  TrustScoreInterventionAction,
-  TrustScoreInterventionRule,
-  TrustScoreInterventionTrigger,
-} from "../types/adminTrustScore.types";
 import * as Shell from "../../../../app/layouts/AdminShell.styles";
 import * as Shared from "../../placeMerge/pages/PlaceMergePage.styles";
 import * as S from "../../placeVerification/pages/PlaceVerificationPage.styles";
 
 type Tab = "reporter" | "anomalies" | "rules";
-type Dialog =
-  | { type: "resolve"; anomaly: TrustScoreAnomaly }
-  | { type: "rule"; rule: TrustScoreInterventionRule | null }
-  | { type: "toggle"; rule: TrustScoreInterventionRule }
-  | { type: "batch" }
-  | { type: "evaluate"; reporterUserId: number }
-  | null;
-const TRIGGERS: Record<TrustScoreInterventionTrigger, string> = {
-  TRUST_SCORE_RANGE: "점수 범위",
-  FALSE_REPORT_COUNT: "허위 신고 수",
-  ACCEPTANCE_RATE: "승인률",
-  ANOMALY_DETECTED: "이상 징후 감지",
-};
-const ACTIONS: Record<TrustScoreInterventionAction, string> = {
-  WARN: "경고",
-  REVIEW_REQUIRED: "검토 필요",
-  TEMPORARY_RESTRICT: "임시 제한",
-  MANUAL_REVIEW: "수동 검토",
-};
 function formatDate(value?: string | null) {
   if (!value) return "정보 없음";
   const date = new Date(value);
@@ -48,13 +26,6 @@ function formatDate(value?: string | null) {
         timeStyle: "short",
       }).format(date);
 }
-function int(value: string, min = 0, max = Number.MAX_SAFE_INTEGER) {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= min && parsed <= max
-    ? parsed
-    : null;
-}
-
 function TrustScorePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -74,20 +45,8 @@ function TrustScorePage() {
   const [anomalyReporterId, setAnomalyReporterId] = useState("");
   const [unresolvedOnly, setUnresolvedOnly] = useState(true);
   const [enabledOnly, setEnabledOnly] = useState(false);
-  const [dialog, setDialog] = useState<Dialog>(null);
-  const [formError, setFormError] = useState("");
-  const [reason, setReason] = useState("");
-  const [ruleName, setRuleName] = useState("");
-  const [triggerType, setTriggerType] =
-    useState<TrustScoreInterventionTrigger>("TRUST_SCORE_RANGE");
-  const [actionType, setActionType] =
-    useState<TrustScoreInterventionAction>("WARN");
-  const [minScore, setMinScore] = useState("0");
-  const [maxScore, setMaxScore] = useState("100");
-  const [minSubmitted, setMinSubmitted] = useState("0");
-  const [minFalse, setMinFalse] = useState("0");
-  const [durationDays, setDurationDays] = useState("");
-  const [priority, setPriority] = useState("10");
+  const form = useTrustScoreDialog(hook);
+  const { setDialog, formError, setFormError, setReason, openRule } = form;
   const adminIdentifier =
     user?.username ||
     (typeof user?.id === "number" ? `ID ${user.id}` : "관리자 계정");
@@ -111,87 +70,6 @@ function TrustScorePage() {
     setFormError(''); hook.dismissActionError();
     void hook.fetchAnomalies({ page, reporterUserId: id, unresolvedOnly });
   };
-  const openRule = (rule: TrustScoreInterventionRule | null) => {
-    setDialog({ type: "rule", rule });
-    setFormError(''); hook.dismissActionError();
-    setRuleName(rule?.ruleName ?? "");
-    setTriggerType(rule?.triggerType ?? "TRUST_SCORE_RANGE");
-    setActionType(rule?.actionType ?? "WARN");
-    setMinScore(String(rule?.minTrustScore ?? 0));
-    setMaxScore(String(rule?.maxTrustScore ?? 100));
-    setMinSubmitted(String(rule?.minSubmittedCount ?? 0));
-    setMinFalse(String(rule?.minFalseReportCount ?? 0));
-    setDurationDays(rule?.durationDays ? String(rule.durationDays) : "");
-    setPriority(String(rule?.priority ?? 10));
-    setReason(rule?.reason ?? "");
-  };
-  const submitDialog = async () => {
-    if (!dialog || hook.activeAction) return;
-    if (dialog.type === "resolve") {
-      if (!reason.trim()) {
-        setFormError("해결 사유를 입력해주세요.");
-        return;
-      }
-      if (await hook.resolveAnomaly(dialog.anomaly.id, reason.trim()))
-        setDialog(null);
-      return;
-    }
-    if (dialog.type === "toggle") {
-      if (await hook.toggleRule(dialog.rule.id, !dialog.rule.enabled))
-        setDialog(null);
-      return;
-    }
-    if (dialog.type === "batch") {
-      if (await hook.recalculate()) setDialog(null);
-      return;
-    }
-    if (dialog.type === "evaluate") {
-      if (await hook.evaluateReporter(dialog.reporterUserId)) setDialog(null);
-      return;
-    }
-    const values = {
-      min: int(minScore, 0, 100),
-      max: int(maxScore, 0, 100),
-      submitted: int(minSubmitted),
-      falseCount: int(minFalse),
-      duration: durationDays ? int(durationDays, 1) : undefined,
-      priority: int(priority),
-    };
-    if (!ruleName.trim() || !reason.trim()) {
-      setFormError("규칙 이름과 적용 사유를 입력해주세요.");
-      return;
-    }
-    if (
-      Object.values(values).some((value) => value === null) ||
-      values.min! > values.max!
-    ) {
-      setFormError("점수·횟수·우선순위 입력 범위를 확인해주세요.");
-      return;
-    }
-    if (actionType === "TEMPORARY_RESTRICT" && !values.duration) {
-      setFormError("임시 제한 액션에는 제한 기간이 필요합니다.");
-      return;
-    }
-    if (
-      await hook.saveRule(dialog.rule?.id ?? null, {
-        ruleName: ruleName.trim(),
-        triggerType,
-        actionType,
-        minTrustScore: values.min!,
-        maxTrustScore: values.max!,
-        minSubmittedCount: values.submitted!,
-        minFalseReportCount: values.falseCount!,
-        durationDays:
-          actionType === "TEMPORARY_RESTRICT"
-            ? (values.duration ?? undefined)
-            : undefined,
-        priority: values.priority!,
-        reason: reason.trim(),
-      })
-    )
-      setDialog(null);
-  };
-
   return (
     <AdminLayout identifier={adminIdentifier}
       header={<>
@@ -203,189 +81,7 @@ function TrustScorePage() {
           </Shell.TopActions>
       </>}
       overlays={<>
-        {dialog ? (
-        <Shared.ModalOverlay
-          role="presentation"
-          onMouseDown={() => hook.activeAction === null && setDialog(null)}
-        >
-          <Shared.Modal
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="trust-dialog-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <Shared.ModalHeader>
-              <Shared.ModalTitle id="trust-dialog-title">
-                {dialog.type === "resolve"
-                  ? "이상 징후 해결"
-                  : dialog.type === "rule"
-                    ? dialog.rule
-                      ? "신뢰 점수 관리 규칙 수정"
-                      : "신뢰 점수 관리 규칙 생성"
-                    : dialog.type === "toggle"
-                      ? `규칙 ${dialog.rule.enabled ? "비활성화" : "활성화"}`
-                      : dialog.type === "batch"
-                        ? "전체 신뢰 점수 재계산"
-                        : "신뢰 점수 관리 규칙 수동 평가"}
-              </Shared.ModalTitle>
-              <Shared.ModalCloseButton
-                type="button"
-                aria-label="닫기"
-                disabled={hook.activeAction !== null}
-                onClick={() => setDialog(null)}
-              >
-                <MaterialIcon aria-hidden="true">
-                  close
-                </MaterialIcon>
-              </Shared.ModalCloseButton>
-            </Shared.ModalHeader>
-            <Shared.ModalBody>
-              {dialog.type === "rule" ? (
-                <S.FormGrid>
-                  <S.WideField>
-                    규칙 이름 *
-                    <S.Input
-                      value={ruleName}
-                      maxLength={100}
-                      onChange={(event) => setRuleName(event.target.value)}
-                    />
-                  </S.WideField>
-                  <S.Field>
-                    트리거
-                    <S.Select
-                      value={triggerType}
-                      onChange={(event) =>
-                        setTriggerType(
-                          event.target.value as TrustScoreInterventionTrigger,
-                        )
-                      }
-                    >
-                      {Object.entries(TRIGGERS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </S.Select>
-                  </S.Field>
-                  <S.Field>
-                    액션
-                    <S.Select
-                      value={actionType}
-                      onChange={(event) =>
-                        setActionType(
-                          event.target.value as TrustScoreInterventionAction,
-                        )
-                      }
-                    >
-                      {Object.entries(ACTIONS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </S.Select>
-                  </S.Field>
-                  <S.Field>
-                    최소 점수
-                    <S.Input
-                      value={minScore}
-                      inputMode="numeric"
-                      onChange={(event) => setMinScore(event.target.value)}
-                    />
-                  </S.Field>
-                  <S.Field>
-                    최대 점수
-                    <S.Input
-                      value={maxScore}
-                      inputMode="numeric"
-                      onChange={(event) => setMaxScore(event.target.value)}
-                    />
-                  </S.Field>
-                  <S.Field>
-                    최소 신고 수
-                    <S.Input
-                      value={minSubmitted}
-                      inputMode="numeric"
-                      onChange={(event) => setMinSubmitted(event.target.value)}
-                    />
-                  </S.Field>
-                  <S.Field>
-                    최소 허위 신고 수
-                    <S.Input
-                      value={minFalse}
-                      inputMode="numeric"
-                      onChange={(event) => setMinFalse(event.target.value)}
-                    />
-                  </S.Field>
-                  <S.Field>
-                    제한 기간(일)
-                    <S.Input
-                      value={durationDays}
-                      inputMode="numeric"
-                      disabled={actionType !== "TEMPORARY_RESTRICT"}
-                      onChange={(event) => setDurationDays(event.target.value)}
-                    />
-                  </S.Field>
-                  <S.Field>
-                    우선순위
-                    <S.Input
-                      value={priority}
-                      inputMode="numeric"
-                      onChange={(event) => setPriority(event.target.value)}
-                    />
-                  </S.Field>
-                  <S.WideField>
-                    적용 사유 *
-                    <S.TextArea
-                      value={reason}
-                      maxLength={500}
-                      onChange={(event) => setReason(event.target.value)}
-                    />
-                  </S.WideField>
-                </S.FormGrid>
-              ) : dialog.type === "resolve" ? (
-                <S.Field>
-                  해결 사유 *
-                  <S.TextArea
-                    value={reason}
-                    maxLength={500}
-                    onChange={(event) => {
-                      setReason(event.target.value);
-                      setFormError(''); hook.dismissActionError();
-                    }}
-                  />
-                </S.Field>
-              ) : (
-                <Shared.ModalWarning>
-                  {dialog.type === "toggle"
-                    ? `${dialog.rule.ruleName} 규칙을 ${dialog.rule.enabled ? "비활성화" : "활성화"}합니다.`
-                    : dialog.type === "batch"
-                      ? "모든 신고자의 신뢰 점수를 다시 계산하고 변경 이력을 남깁니다."
-                      : `신고자 #${dialog.reporterUserId}에게 현재 활성 규칙을 즉시 평가합니다.`}
-                </Shared.ModalWarning>
-              )}
-              {formError || hook.actionErrorMessage ? (
-                <FeedbackMessage tone="error" onDismiss={() => { setFormError(''); hook.dismissActionError() }}>{formError || hook.actionErrorMessage}</FeedbackMessage>
-              ) : null}
-            </Shared.ModalBody>
-            <Shared.ModalFooter>
-              <Shared.SecondaryButton
-                type="button"
-                disabled={hook.activeAction !== null}
-                onClick={() => setDialog(null)}
-              >
-                취소
-              </Shared.SecondaryButton>
-              <Shared.PrimaryButton
-                type="button"
-                disabled={hook.activeAction !== null}
-                onClick={() => void submitDialog()}
-              >
-                {hook.activeAction ? "처리 중" : "확정"}
-              </Shared.PrimaryButton>
-            </Shared.ModalFooter>
-          </Shared.Modal>
-        </Shared.ModalOverlay>
-      ) : null}
+        <TrustScoreOperationDialog form={form} hook={hook} />
       </>}>
         <Shared.Content>
           <Shared.PageStack>

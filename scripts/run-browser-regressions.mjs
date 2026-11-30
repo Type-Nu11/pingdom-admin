@@ -30,6 +30,7 @@ export const browserCases = [
   ['place-dispute-review', 'tests/browser/place-dispute-review.mjs'],
   ['place-review-structure', 'tests/browser/admin-place-review-structure.mjs'],
   ['place-tools-structure', 'tests/browser/admin-place-tools-structure.mjs'],
+  ['admin-place-list-flow', 'tests/browser/admin-place-list-flow.mjs'],
   ['data-quality', 'tests/browser/data-quality.mjs'],
   ['residual-contract', 'tests/browser/residual-contract.mjs'],
 ]

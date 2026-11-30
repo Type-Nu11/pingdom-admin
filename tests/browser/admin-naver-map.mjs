@@ -113,17 +113,17 @@ try {
       const { default: client } = await import('/src/api/customAxios.ts')
       const previous = client.defaults.adapter
       client.defaults.adapter = async config => {
-        const response = await previous(config)
-        if (config.url === '/admin/places') {
-          const keyword = config.params?.keyword
-          if (keyword === 'pages') {
-            const pageNumber = Number(config.params?.page ?? 1)
-            response.data.places = [response.data.places[pageNumber - 1]]
-            Object.assign(response.data, { page: pageNumber, totalCount: 20, totalPages: 2, hasNext: pageNumber === 1 })
-          } else {
-            response.data.places = keyword === 'empty' ? [] : response.data.places.map((p, i) => i ? { ...p, latitude: 999 } : p)
-            response.data.totalCount = response.data.places.length
-          }
+        if (config.url !== '/admin/places') return previous(config)
+        // The synthetic controls below derive pages from the unfiltered fixture places.
+        const keyword = config.params?.keyword
+        const response = await previous({ ...config, params: { ...config.params, page: 1, keyword: '' } })
+        if (keyword === 'pages') {
+          const pageNumber = Number(config.params?.page ?? 1)
+          response.data.places = [response.data.places[pageNumber - 1]]
+          Object.assign(response.data, { page: pageNumber, totalCount: 20, totalPages: 2, hasNext: pageNumber === 1 })
+        } else {
+          response.data.places = keyword === 'empty' ? [] : response.data.places.map((p, i) => i ? { ...p, latitude: 999 } : p)
+          response.data.totalCount = response.data.places.length
         }
         return response
       }

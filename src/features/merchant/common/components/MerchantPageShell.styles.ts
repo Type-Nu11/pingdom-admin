@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 import { typo, adminColors } from '../../../../styles/theme'
+import { containedWorkspace, workspaceSpacing } from '../../../../shared/ui/workspaceControls.styles'
 
 export const Page = styled.main`
   min-height: calc(100vh - 64px);
@@ -8,14 +9,7 @@ export const Page = styled.main`
 `
 
 export const Content = styled.div`
-  width: min(calc(100% - 64px), 1100px);
-  margin: 0 auto;
-  padding: 36px 0 48px;
-
-  @media (max-width: 720px) {
-    width: calc(100% - 32px);
-    padding: 28px 0 36px;
-  }
+  ${containedWorkspace(1100)}
 `
 
 export const Header = styled.section`
@@ -23,13 +17,13 @@ export const Header = styled.section`
   align-items: flex-end;
   justify-content: space-between;
   gap: 32px;
-  margin-bottom: 34px;
+  margin-bottom: ${workspaceSpacing.stack}px;
 
   @media (max-width: 640px) {
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
-    margin-bottom: 28px;
+    margin-bottom: ${workspaceSpacing.stack}px;
   }
 `
 

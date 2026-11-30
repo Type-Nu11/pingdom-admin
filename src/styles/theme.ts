@@ -197,10 +197,12 @@ export const adminColors = {
   // Compatibility aliases: all brand emphasis uses the same Figma primary.
   primaryForeground: semanticColors.primary.normal,
   primaryAction: semanticColors.primary.normal,
+  primaryActionHover: '#C9003D',
   error: semanticColors.status.error,
   // Borders/icons keep the status accent; text and white-label actions need AA contrast.
   errorText: palette.red[40],
   errorAction: palette.red[40],
+  errorActionHover: palette.red[30],
   errorTint: `${semanticColors.status.error}${alpha.a08}`,
   errorHover: `${semanticColors.status.error}${alpha.a90}`,
   info: semanticColors.status.info,

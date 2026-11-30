@@ -1,5 +1,6 @@
 import styled, { css, keyframes } from 'styled-components'
 import { typography, typo, adminColors } from '../../../../styles/theme'
+import { containedWorkspace, workspaceButton } from '../../../../shared/ui/workspaceControls.styles'
 
 const colors = adminColors
 
@@ -106,24 +107,10 @@ export const LogoutButton = styled.button`
 `
 
 export const Content = styled.div`
-  width: min(1180px, calc(100% - 64px));
-  margin: 0 auto;
-  padding: 48px 0 72px;
-
-  @media (max-width: 720px) {
-    width: min(100% - 40px, 1180px);
-    padding: 32px 0 48px;
-  }
+  ${containedWorkspace(1180)}
 
   .merchant-layout-content & {
-    width: min(calc(100% - 64px), 1100px);
-    margin: 0 auto;
-    padding: 36px 0 48px;
-
-    @media (max-width: 720px) {
-      width: calc(100% - 32px);
-      padding: 28px 0 36px;
-    }
+    ${containedWorkspace(1100)}
   }
 `
 
@@ -189,26 +176,7 @@ export const QuickLinks = styled.nav`
 `
 
 export const QuickLink = styled.button`
-  min-height: 36px;
-  padding: 0 11px;
-  border: 1px solid ${colors.border};
-  border-radius: 5px;
-  background: ${colors.surface};
-  color: ${colors.muted};
-  font: inherit;
-  ${typo.label.medium}
-  cursor: pointer;
-
-  &:hover {
-    border-color: ${colors.primarySoft};
-    color: ${colors.primaryForeground};
-    background: ${colors.primaryTint};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${colors.primary};
-    outline-offset: 2px;
-  }
+  ${workspaceButton('quiet', 'compact')}
 `
 
 export const Form = styled.form`
@@ -276,19 +244,8 @@ export const Textarea = styled.textarea`
 `
 
 export const SaveButton = styled.button`
+  ${workspaceButton('primary')}
   min-width: 104px;
-  height: 42px;
-  border: 1px solid ${colors.primary};
-  border-radius: 6px;
-  background: ${colors.primaryAction};
-  color: ${colors.primaryText};
-  font: inherit;
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover:not(:disabled) { background: ${colors.primaryForeground}; border-color: ${colors.primaryHover}; }
-  &:disabled { cursor: wait; opacity: 0.65; }
-  &:focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; }
 `
 
 export const Notice = styled.div<{ $tone: 'error' | 'success' }>`
@@ -373,28 +330,13 @@ export const EmptyStoreActions = styled.div`
 `
 
 export const EmptyStoreAction = styled.button`
-  min-height: 42px;
-  padding: 0 13px;
-  border: 1px solid ${colors.primary};
-  border-radius: 6px;
-  background: ${colors.primaryAction};
-  color: ${colors.primaryText};
-  font: inherit;
-  ${typo.label.bold}
+  ${workspaceButton('primary')}
   white-space: nowrap;
-  cursor: pointer;
-
-  &:hover { background: ${colors.primaryForeground}; border-color: ${colors.primaryHover}; }
-  &:focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; }
-
 `
 
-export const EmptyStoreSecondaryAction = styled(EmptyStoreAction)`
-  border-color: ${colors.primarySoft};
-  background: ${colors.surface};
-  color: ${colors.primaryForeground};
-
-  &:hover { background: ${colors.primaryTint}; border-color: ${colors.primary}; }
+export const EmptyStoreSecondaryAction = styled.button`
+  ${workspaceButton('secondary')}
+  white-space: nowrap;
 `
 
 export const Skeleton = styled.div<{ $height?: number }>`
@@ -416,13 +358,5 @@ export const LoadingSummary = styled.div`
 `
 
 export const RetryButton = styled.button`
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid ${colors.primary};
-  border-radius: 6px;
-  background: ${colors.surface};
-  color: ${colors.primaryForeground};
-  font: inherit;
-  ${typo.label.bold}
-  cursor: pointer;
+  ${workspaceButton('secondary')}
 `

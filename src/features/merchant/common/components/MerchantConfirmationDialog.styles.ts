@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 import { typo, adminColors } from '../../../../styles/theme'
+import { workspaceButton } from '../../../../shared/ui/workspaceControls.styles'
 
 const colors = adminColors
 
@@ -19,25 +20,9 @@ export const Warning = styled.p`
 `
 
 export const CancelButton = styled.button`
-  min-height: 40px;
-  padding: 0 13px;
-  border: 1px solid ${colors.border};
-  border-radius: 6px;
-  background: ${colors.surface};
-  color: ${colors.muted};
-  font: inherit;
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover:not(:disabled) { border-color: ${colors.primarySoft}; color: ${colors.primaryForeground}; background: ${colors.primaryTint}; }
-  &:disabled { cursor: wait; opacity: 0.65; }
-  &:focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; }
+  ${workspaceButton('secondary')}
 `
 
-export const ConfirmButton = styled(CancelButton)`
-  border-color: ${colors.error};
-  background: ${colors.errorAction};
-  color: ${colors.primaryText};
-
-  &:hover:not(:disabled) { border-color: ${colors.errorText}; background: ${colors.errorText}; color: ${colors.primaryText}; }
+export const ConfirmButton = styled.button`
+  ${workspaceButton('danger')}
 `

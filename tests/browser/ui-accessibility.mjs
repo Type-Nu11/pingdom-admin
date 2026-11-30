@@ -43,7 +43,7 @@ try {
   assert.deepEqual(failures, [], JSON.stringify(failures))
   const primary = results.find(result => result.name === 'place-primary' && result.state === 'normal')
   const primaryHover = results.find(result => result.name === 'place-primary' && result.state === 'hover')
-  assert.ok(primaryHover.ratio < primary.ratio, 'Place primary hover must include group opacity')
+  assert.ok(primaryHover.ratio >= 4.5 && primaryHover.ratio > primary.ratio, 'Place primary hover must darken the background without dimming the label')
   const brandLimitations = results.filter(result => result.brand && result.ratio < 4.5)
   assert.ok(brandLimitations.length > 0)
   console.log(`CSS contrast: ${results.length} cases inspected; ${brandLimitations.length} explicit brand small-text AA limitations; non-brand text >= 4.5:1`)

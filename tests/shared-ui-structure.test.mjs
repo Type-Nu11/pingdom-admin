@@ -13,7 +13,7 @@ const printer = ts.createPrinter({ removeComments: true })
 const canonical = (node, source) => printer.printNode(ts.EmitHint.Unspecified, node, source).replace(/^export /, '')
 
 for (const [path, baseline] of Object.entries(styleBaseline)) {
-  test(`${path}: extracted declarations retain exact CSS, variants and responsive rules`, () => {
+  test(`${path}: shared declarations match the recorded CSS, variants and responsive rules`, () => {
     const source = parse(path)
     for (const [name, expected] of Object.entries(baseline)) {
       const node = source.statements.find(statement => ts.isVariableStatement(statement) && statement.declarationList.declarations[0].name.getText(source) === name)

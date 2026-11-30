@@ -1,6 +1,7 @@
 import styled, { css } from 'styled-components'
 import { adminColors, radius, typo } from '../../../styles/theme'
 import { Trigger as DateTimeTrigger } from '../../../components/common/AdminDateTimePicker.styles'
+import { workspaceButton, workspacePageInset, workspaceSpacing } from '../workspaceControls.styles'
 
 const neutral = adminColors
 
@@ -22,19 +23,16 @@ export const Content = styled.main`
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  padding: 32px;
+  ${workspacePageInset}
   background: ${neutral.background};
 
-  @media (max-width: 720px) {
-    padding: 20px;
-  }
 `
 
 export const PageStack = styled.div`
   width: min(1280px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: ${workspaceSpacing.stack}px;
 `
 
 export const IntroBand = styled.section`
@@ -559,72 +557,18 @@ export const SearchInput = styled.input`
   }
 `
 
-const buttonStyle = css`
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 16px;
-  border-radius: ${radius.pill};
-  font: inherit;
-  ${typo.label.medium}
-  cursor: pointer;
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-`
 
 export const PrimaryButton = styled.button`
-  ${buttonStyle}
-  border: 0;
-  background: ${neutral.primaryAction};
-  color: ${neutral.primaryText};
-  ${filterControlHover}
+  ${workspaceButton('primary')}
 `
 
 export const SecondaryButton = styled.button`
-  ${buttonStyle}
-  border: 0;
-  background: ${neutral.surfaceLow};
-  color: ${neutral.text};
-
-  &:hover:not(:disabled) {
-    background: ${neutral.primaryTint};
-    color: ${neutral.primaryForeground};
-  }
+  ${workspaceButton('secondary')}
 `
 
 export const IconActionButton = styled.button`
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  padding: 0;
-  border: 0;
-  border-radius: ${radius.pill};
+  ${workspaceButton('icon')}
   background: ${neutral.surfaceLow};
-  color: ${neutral.muted};
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: ${neutral.primaryTint};
-    color: ${neutral.primaryForeground};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${neutral.primary};
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
 `
 
 export const TableWrap = styled.div`
@@ -961,9 +905,8 @@ export const DetailGroupHeader = styled.div`
   }
 `
 
-export const CompactButton = styled(SecondaryButton)`
-  min-height: 34px;
-  padding: 0 10px;
+export const CompactButton = styled.button`
+  ${workspaceButton('secondary', 'compact')}
   font-size: 12px;
 `
 

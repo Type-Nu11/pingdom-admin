@@ -2,9 +2,11 @@ import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GlobalStyle } from '../../src/styles/globalStyle'
 import * as Admin from '../../src/features/admin/placeMerge/pages/PlaceMergePage.styles'
+import * as AdminUtility from '../../src/shared/ui/admin/AdminUtilityPage.styles'
 import * as Merchant from '../../src/features/merchant/common/components/MerchantPageShell.styles'
 import * as Workspace from '../../src/features/merchant/common/components/MerchantWorkspace.styles'
 import * as Surface from '../../src/features/merchant/common/components/MerchantSurface.styles'
+import * as MerchantConfirmation from '../../src/features/merchant/common/components/MerchantConfirmationDialog.styles'
 import * as Registration from '../../src/features/merchant/placeRegistration/pages/MerchantPlaceRegistrationPage.styles'
 import * as AdminNav from '../../src/components/navigation/AdminNavigationMenu.styles'
 import * as MerchantNav from '../../src/components/navigation/MerchantNavigationMenu.styles'
@@ -20,6 +22,15 @@ function Fixture() {
     <MerchantNav.ItemButton $active data-testid="merchant-nav">신규 장소 등록</MerchantNav.ItemButton>
     <Merchant.Description>조회와 입력 기능은 실제 공통 컴포넌트로 확인합니다.</Merchant.Description>
     <Surface.PageTitle data-testid="surface-title">상점주 공통 제목</Surface.PageTitle>
+    <section aria-label="역할별 공통 버튼과 여백" data-testid="workspace-frame">
+      <AdminUtility.Content as="div"><div data-testid="admin-inset"><AdminUtility.PrimaryButton data-testid="admin-primary">조회</AdminUtility.PrimaryButton>
+        <AdminUtility.SecondaryButton data-testid="admin-secondary">취소</AdminUtility.SecondaryButton>
+      </div></AdminUtility.Content>
+      <Merchant.Content data-testid="merchant-inset"><Workspace.HeaderButton data-testid="merchant-secondary">취소</Workspace.HeaderButton>
+        <MerchantConfirmation.ConfirmButton data-testid="danger">삭제</MerchantConfirmation.ConfirmButton>
+        <Workspace.HeaderButton disabled data-testid="disabled">사용 불가</Workspace.HeaderButton>
+      </Merchant.Content>
+    </section>
     <Workspace.Panel><Workspace.PanelHeader><Workspace.PanelTitle data-testid="panel-title">예약 가능 시간</Workspace.PanelTitle></Workspace.PanelHeader>
       <Workspace.Editor><Workspace.Form onSubmit={event => event.preventDefault()}>
         <Workspace.Field>장소명<Workspace.Input data-testid="merchant-input" defaultValue="테스트 가게" /></Workspace.Field>

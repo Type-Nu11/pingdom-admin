@@ -51,7 +51,7 @@ test('place events and place merge each own their files without an old shim or a
 })
 
 for (const [file, expected] of Object.entries(baseline.fileHashes)) {
-  test(`${file}: source and resolved imports match the pre-move baseline`, () => {
+  test(`${file}: source and resolved imports match the recorded baseline`, () => {
     assert.equal(fingerprint(file), expected)
   })
 }

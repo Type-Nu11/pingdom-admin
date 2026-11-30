@@ -2,6 +2,7 @@ import styled, { css } from 'styled-components'
 import NaverMap from '../../../../components/map/NaverMap'
 import { typo, adminColors, radius } from '../../../../styles/theme'
 import { MaterialIcon } from '../../../../shared/ui/MaterialIcon'
+import { workspaceButton, workspaceSpacing } from '../../../../shared/ui/workspaceControls.styles'
 
 const neutral = adminColors
 const mapControlHoverBackground = adminColors.primaryTint
@@ -984,7 +985,7 @@ export const MapPanel = styled.section`
   grid-column: 2;
   min-width: 0;
   min-height: 0;
-  margin: 12px;
+  margin: ${workspaceSpacing.map}px;
   overflow: hidden;
   border-radius: 0;
   background: ${neutral.surfaceLow};
@@ -1675,59 +1676,15 @@ export const OperatingDialogActions = styled.footer`
 `
 
 export const OperatingPrimaryButton = styled.button<{ $danger?: boolean }>`
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: ${radius.pill};
-  background: ${({ $danger }) => ($danger ? neutral.errorAction : neutral.primaryAction)};
-  color: ${neutral.primaryText};
-  font: inherit;
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    opacity: 0.9;
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${neutral.primary};
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.55;
-  }
+  ${({ $danger }) => workspaceButton($danger ? 'danger' : 'primary')}
 `
 
 export const SecondaryButton = styled.button`
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: ${radius.pill};
-  background: ${neutral.surfaceLow};
-  color: ${neutral.text};
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover {
-    background: ${neutral.surfaceHigh};
-  }
+  ${workspaceButton('secondary')}
 `
 
 export const DangerButton = styled.button`
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: ${radius.pill};
-  background: ${neutral.errorAction};
-  color: ${neutral.primaryText};
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover {
-    opacity: 0.9;
-  }
+  ${workspaceButton('danger')}
 `
 
 export const ActionToast = styled.div`

@@ -1,5 +1,6 @@
 import styled, { css } from 'styled-components'
 import { typo, typography, adminColors } from '../../../../styles/theme'
+import { workspaceButton, workspaceSpacing } from '../../../../shared/ui/workspaceControls.styles'
 
 const colors = adminColors
 
@@ -10,25 +11,13 @@ export const HeaderActions = styled.div`
 `
 
 export const HeaderButton = styled.button`
-  min-height: 40px;
-  padding: 0 13px;
-  border: 1px solid ${colors.border};
-  border-radius: 6px;
-  background: ${colors.surface};
-  color: ${colors.text};
-  font: inherit;
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover { border-color: ${colors.primary}; color: ${colors.primaryForeground}; background: ${colors.primaryTint}; }
-  &:focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; }
-  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  ${workspaceButton('secondary')}
 `
 
 export const Workspace = styled.div`
   display: grid;
   grid-template-columns: minmax(340px, 0.92fr) minmax(420px, 1.08fr);
-  gap: 24px;
+  gap: ${workspaceSpacing.stack}px;
 
   @media (max-width: 980px) {
     grid-template-columns: 1fr;
@@ -47,7 +36,7 @@ export const PanelHeader = styled.div`
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 22px 24px 18px;
+  padding: ${workspaceSpacing.panel}px;
   border-bottom: 1px solid ${colors.borderSoft};
 `
 
@@ -65,19 +54,8 @@ export const PanelDescription = styled.p`
 `
 
 export const CreateButton = styled.button`
+  ${workspaceButton('primary')}
   min-width: 108px;
-  height: 40px;
-  border: 1px solid ${colors.primary};
-  border-radius: 6px;
-  background: ${colors.primaryAction};
-  color: ${colors.primaryText};
-  font: inherit;
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover { border-color: ${colors.primaryHover}; background: ${colors.primaryForeground}; }
-  &:focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; }
-  &:disabled { opacity: 0.55; cursor: not-allowed; }
 `
 
 export const FilterBar = styled.div`
@@ -287,30 +265,6 @@ export const FormActions = styled.div`
 `
 
 export const ActionButton = styled.button<{ $variant?: 'primary' | 'danger' | 'secondary' }>`
+  ${({ $variant = 'secondary' }) => workspaceButton($variant === 'danger' ? 'danger-outline' : $variant)}
   min-width: 100px;
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid;
-  border-radius: 6px;
-  font: inherit;
-  ${typo.label.bold}
-  cursor: pointer;
-
-  ${({ $variant = 'secondary' }) => {
-    if ($variant === 'primary') return css`
-      border-color: ${colors.primary}; background: ${colors.primaryAction}; color: ${colors.primaryText};
-      &:hover:not(:disabled) { border-color: ${colors.primaryHover}; background: ${colors.primaryForeground}; }
-    `
-    if ($variant === 'danger') return css`
-      border-color: ${colors.error}; background: ${colors.surface}; color: ${colors.errorText};
-      &:hover:not(:disabled) { background: ${colors.errorTint}; }
-    `
-    return css`
-      border-color: ${colors.border}; background: ${colors.surface}; color: ${colors.text};
-      &:hover:not(:disabled) { border-color: ${colors.primary}; color: ${colors.primaryForeground}; }
-    `
-  }}
-
-  &:disabled { cursor: wait; opacity: 0.55; }
-  &:focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; }
 `

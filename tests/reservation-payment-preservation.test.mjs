@@ -12,8 +12,8 @@ const { MemoryRouter } = await import('react-router-dom')
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', ssr: { noExternal: ['styled-components'] } })
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { default: Page } = await server.ssrLoadModule('/src/pages/merchantPayments/MerchantPaymentsPage.tsx')
-const { useMerchantPayments } = await server.ssrLoadModule('/src/hooks/useMerchantPayments.ts')
+const { default: Page } = await server.ssrLoadModule('/src/features/merchant/payments/pages/MerchantPaymentsPage.tsx')
+const { useMerchantPayments } = await server.ssrLoadModule('/src/features/merchant/payments/hooks/useMerchantPayments.ts')
 const payment = { id: 10, reservationId: 7, amountMinor: null, currency: null, status: 'PAID', provider: 'SYNTHETIC', createdAt: '2026-10-01T00:00:00' }
 const settlement = { id: 20, paymentTransactionId: 10, entryType: 'PAYMENT', status: 'PENDING', grossAmountMinor: null, feeAmountMinor: null, netAmountMinor: null, currency: null, createdAt: '2026-10-01T00:00:00' }
 const pageData = (key, rows) => ({ [key]: rows, page: 1, limit: 20, totalElements: rows.length, totalPages: 1, hasNext: false })

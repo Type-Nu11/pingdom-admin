@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import ts from 'typescript'
 
-const page = await readFile(new URL('../src/pages/merchantPlaceRegistration/MerchantPlaceRegistrationPage.tsx', import.meta.url), 'utf8')
-const hook = await readFile(new URL('../src/hooks/useMerchantPlaceRegistrations.ts', import.meta.url), 'utf8')
+const page = await readFile(new URL('../src/features/merchant/placeRegistration/pages/MerchantPlaceRegistrationPage.tsx', import.meta.url), 'utf8')
+const hook = await readFile(new URL('../src/features/merchant/placeRegistration/hooks/useMerchantPlaceRegistrations.ts', import.meta.url), 'utf8')
 function extract(source, predicate) {
   const ast = ts.createSourceFile('source.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   let found

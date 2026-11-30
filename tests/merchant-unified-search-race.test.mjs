@@ -10,7 +10,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
-const { useMerchantUnifiedPlaceSearch } = await server.ssrLoadModule('/src/hooks/useMerchantUnifiedPlaceSearch.ts')
+const { useMerchantUnifiedPlaceSearch } = await server.ssrLoadModule('/src/features/merchant/locationSearch/hooks/useMerchantUnifiedPlaceSearch.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 const item = { name: '합성 장소', roadAddress: '합성로 1', jibunAddress: '합성동 1', latitude: 37.5, longitude: 127 }
 let root, state, pending

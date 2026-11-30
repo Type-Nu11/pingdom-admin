@@ -5,8 +5,8 @@ import { AxiosError } from 'axios'
 import { AuthContext } from '../../src/app/providers/AuthContext'
 import { GlobalStyle } from '../../src/styles/globalStyle'
 import { MerchantLayout } from '../../src/app/router/MerchantLayout'
-import Claim from '../../src/pages/merchantPlaceApplication/MerchantPlaceApplicationPage'
-import Registration from '../../src/pages/merchantPlaceRegistration/MerchantPlaceRegistrationPage'
+import Claim from '../../src/features/merchant/placeApplication/pages/MerchantPlaceApplicationPage'
+import Registration from '../../src/features/merchant/placeRegistration/pages/MerchantPlaceRegistrationPage'
 import client from '../../src/api/customAxios'
 const isNew = location.search.includes('new')
 const fresh = location.search.includes('fresh')

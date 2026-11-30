@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 import { typo, typography, adminColors, elevation, radius } from '../../styles/theme'
+import { workspaceButton, workspaceSpacing } from '../../shared/ui/workspaceControls.styles'
 
 export const Overlay = styled.div`
   position: fixed;
@@ -7,13 +8,13 @@ export const Overlay = styled.div`
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: ${workspaceSpacing.dialog}px;
   background: ${adminColors.overlay};
 `
 
 export const Dialog = styled.section`
   width: min(100%, 520px);
-  max-height: min(720px, calc(100dvh - 40px));
+  max-height: min(720px, calc(100dvh - ${workspaceSpacing.dialog * 2}px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -28,7 +29,7 @@ export const Header = styled.header`
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 20px 20px 0;
+  padding: ${workspaceSpacing.dialog}px ${workspaceSpacing.dialog}px 0;
 `
 
 export const Heading = styled.div`
@@ -50,32 +51,7 @@ export const Description = styled.p`
 `
 
 export const CloseButton = styled.button`
-  width: 32px;
-  height: 32px;
-  display: inline-grid;
-  flex: 0 0 auto;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: ${radius.sm};
-  background: transparent;
-  color: ${adminColors.muted};
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: ${adminColors.surfaceLow};
-    color: ${adminColors.text};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${adminColors.primary};
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    cursor: wait;
-    opacity: 0.55;
-  }
+  ${workspaceButton('icon', 'compact')}
 `
 
 export const Icon = styled.span`

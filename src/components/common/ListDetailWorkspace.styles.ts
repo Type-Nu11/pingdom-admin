@@ -1,11 +1,12 @@
 import styled from 'styled-components'
 import { adminColors } from '../../styles/theme'
+import { workspaceSpacing } from '../../shared/ui/workspaceControls.styles'
 
 export const PageContent = styled.main`
   min-height: 0;
   flex: 1;
   overflow: hidden;
-  padding: 20px 24px;
+  padding: ${workspaceSpacing.denseTop}px ${workspaceSpacing.denseGutter}px;
   background: ${adminColors.background};
 
   @media (max-width: 1080px) {
@@ -17,7 +18,7 @@ export const PageContent = styled.main`
   }
 
   @media (max-width: 720px) {
-    padding: 24px 16px;
+    padding: ${workspaceSpacing.denseMobileTop}px ${workspaceSpacing.mobileGutter}px;
   }
 `
 
@@ -28,7 +29,7 @@ export const PageStack = styled.div`
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: ${workspaceSpacing.denseStack}px;
 
   @media (max-width: 1080px) {
     height: auto;
@@ -45,7 +46,7 @@ export const Workspace = styled.div<{ $constrained: boolean }>`
   flex: ${({ $constrained }) => ($constrained ? 'initial' : '1')};
   display: grid;
   grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
-  gap: 16px;
+  gap: ${workspaceSpacing.denseStack}px;
 
   > * {
     min-height: 0;

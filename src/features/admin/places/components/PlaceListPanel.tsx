@@ -47,6 +47,7 @@ interface PlaceListPanelProps {
   totalPages: number
   hasNext: boolean
   isLoading: boolean
+  isSearchPending: boolean
   hasListResult: boolean
   isError: boolean
   errorMessage: string
@@ -92,6 +93,7 @@ export function PlaceListPanel({
   totalPages,
   hasNext,
   isLoading,
+  isSearchPending,
   hasListResult,
   isError,
   errorMessage,
@@ -110,7 +112,8 @@ export function PlaceListPanel({
 }: PlaceListPanelProps) {
   const showPagination = totalPages > 1
   const showEdgePageButtons = totalPages > 3
-  const isUpdatingList = isLoading && places.length > 0
+  const isListPending = isLoading || isSearchPending
+  const isUpdatingList = isListPending && places.length > 0
 
   return (
     <S.PlacePanel $collapsed={collapsed}>
@@ -118,7 +121,7 @@ export function PlaceListPanel({
         <S.PanelSummary>
           <S.PanelCount>
             {hasActiveFilter ? '필터 결과' : '전체 장소'}{' '}
-            {hasListResult ? <><strong>{totalCount.toLocaleString()}</strong>개</> : isLoading ? '조회 중' : '조회 결과 없음'}
+            {hasListResult ? <><strong>{totalCount.toLocaleString()}</strong>개</> : isListPending ? '조회 중' : '조회 결과 없음'}
           </S.PanelCount>
           <S.PanelCollapseButton
             type="button"
@@ -180,7 +183,7 @@ export function PlaceListPanel({
         </S.PanelActionGroup>
 
         <S.PanelResultSummary>
-          <span>{pageRangeLabel}{hasListResult && (isLoading || isError) ? ' (이전 결과)' : ''}</span>
+          <span>{pageRangeLabel}{hasListResult && (isListPending || isError) ? ' (이전 결과)' : ''}</span>
           {hasActiveFilter ? (
             <S.ClearFilterButton type="button" onClick={onClearFilters}>
               필터 초기화
@@ -189,7 +192,7 @@ export function PlaceListPanel({
         </S.PanelResultSummary>
       </S.PanelControls>
 
-      {isError && hasListResult ? (
+      {isError && hasListResult && !isListPending ? (
         <S.ListInlineNotice role="alert">
           <span>{errorMessage} 기존 결과를 표시합니다.</span>
           <S.RetryButton type="button" disabled={isLoading} onClick={onRefresh}>
@@ -198,14 +201,14 @@ export function PlaceListPanel({
         </S.ListInlineNotice>
       ) : null}
 
-      <S.PlaceList ref={listRef} aria-label="장소 목록" aria-busy={isLoading}>
+      <S.PlaceList ref={listRef} aria-label="장소 목록" aria-busy={isListPending}>
         {isUpdatingList ? (
           <S.ListStatus role="status" aria-live="polite">
             장소 목록을 업데이트하고 있습니다.
           </S.ListStatus>
         ) : null}
 
-        {isLoading && places.length === 0 ? (
+        {isListPending && places.length === 0 ? (
           <S.PlaceListSkeleton aria-label="장소 목록을 불러오는 중입니다">
             {Array.from({ length: 6 }, (_, index) => (
               <S.PlaceSkeletonItem key={index}>

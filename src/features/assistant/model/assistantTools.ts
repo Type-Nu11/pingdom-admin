@@ -1,4 +1,4 @@
-import { getMerchantReservations } from '../../../api/merchantStoreApi'
+import { getMerchantReservations } from '../../merchant/store/api/merchantStoreApi'
 import { getCommunityReports } from '../../admin/community/api/adminCommunityApi'
 import { getAdminMerchantPlaceApplications } from '../../admin/merchantApplications/api/adminMerchantPlaceApplicationApi'
 import { getAdminPlaceReviewDeletionRequests } from '../../admin/placeReviewDeletion/api/adminPlaceReviewDeletionApi'

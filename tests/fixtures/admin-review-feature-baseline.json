@@ -533,7 +533,7 @@
         },
         {
           "clause": "type { MerchantPlaceApplicationNewPlace }",
-          "target": "src/types/merchantPlaceApplication.types.ts"
+          "target": "src/features/merchant/placeApplication/types/merchantPlaceApplication.types.ts"
         },
         {
           "clause": "* as Shell",
@@ -571,7 +571,7 @@
         },
         {
           "clause": "type { MerchantPlaceApplicationNewPlace }",
-          "target": "src/types/merchantPlaceApplication.types.ts"
+          "target": "src/features/merchant/placeApplication/types/merchantPlaceApplication.types.ts"
         }
       ]
     },

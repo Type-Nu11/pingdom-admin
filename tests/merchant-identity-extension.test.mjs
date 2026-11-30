@@ -15,8 +15,8 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceProvider } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceProvider.tsx')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { default: Boost } = await server.ssrLoadModule('/src/pages/merchantVerifiedBoost/MerchantVerifiedBoostPage.tsx')
-const { default: Reverification } = await server.ssrLoadModule('/src/pages/merchantPlaceReverification/MerchantPlaceReverificationPage.tsx')
+const { default: Boost } = await server.ssrLoadModule('/src/features/merchant/verifiedBoost/pages/MerchantVerifiedBoostPage.tsx')
+const { default: Reverification } = await server.ssrLoadModule('/src/features/merchant/placeReverification/pages/MerchantPlaceReverificationPage.tsx')
 let root, data, calls, failing, gate, mutationGate, cleared
 const dialog = () => document.querySelector('[role="dialog"]')
 const buttons = (text, scope = document) => [...scope.querySelectorAll('button')].filter(element => element.textContent.trim() === text)

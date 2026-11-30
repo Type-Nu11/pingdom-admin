@@ -84,14 +84,14 @@ test('notification labels distinguish retrying, failed and final failure without
   assert.equal(notification.DELIVERY_CHANNEL_LABELS.FCM, '앱 푸시')
 })
 test('admin ID examples are ordinary examples, never defaults or real operational data', async () => {
-  for (const path of ['src/features/admin/reservations/pages/AdminReservationReviewPage.tsx', 'src/features/admin/userRoles/pages/UserRolePage.tsx', 'src/pages/trustScore/TrustScorePage.tsx']) {
+  for (const path of ['src/features/admin/reservations/pages/AdminReservationReviewPage.tsx', 'src/features/admin/userRoles/pages/UserRolePage.tsx', 'src/features/admin/trustScore/pages/TrustScorePage.tsx']) {
     const source = await readFile(path, 'utf8')
     assert.ok(source.includes('placeholder="예: 123"'))
   }
-  const source = await readFile('src/pages/recommendationMetrics/RecommendationMetricsPage.tsx', 'utf8')
+  const source = await readFile('src/features/admin/recommendationMetrics/pages/RecommendationMetricsPage.tsx', 'utf8')
   assert.ok(source.includes('placeholder="추천 요청 번호를 붙여넣으세요"'))
   assert.doesNotMatch(source, /9f7263d5-65f1-4834-9ca3-86ad2fc4e7d0|추천 requestId|원본 CTR/)
-  const application = await readFile('src/pages/merchantPlaceApplication/MerchantPlaceApplicationPage.tsx', 'utf8')
+  const application = await readFile('src/features/merchant/placeApplication/pages/MerchantPlaceApplicationPage.tsx', 'utf8')
   assert.match(application, /placeholder="\+82-10-1234-5678"/)
   assert.doesNotMatch(application, /4997-7214/)
 })

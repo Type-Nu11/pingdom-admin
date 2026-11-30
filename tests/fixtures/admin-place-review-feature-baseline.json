@@ -667,16 +667,17 @@
     "src/features/admin/operationHistory/pages/OperationHistoryPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
     "src/features/admin/placeEvents/pages/PlaceEventPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
     "src/features/admin/placeReviewDeletion/pages/PlaceReviewDeletionPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
+    "src/features/admin/recommendationMetrics/pages/RecommendationMetricsPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
     "src/features/admin/reservations/pages/AdminReservationReviewPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
     "src/features/admin/s3Orphans/pages/S3OrphanPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
+    "src/features/admin/scout/pages/ScoutPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
+    "src/features/admin/trustScore/components/TrustScoreOperationDialog.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
+    "src/features/admin/trustScore/pages/TrustScorePage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
     "src/features/admin/userRoles/pages/UserRolePage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
+    "src/features/admin/verifiedBoostProduct/pages/VerifiedBoostProductPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
     "src/features/admin/visitorVerification/pages/VisitorVerificationPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/assistant/model/assistantTools.ts -> src/features/admin/placeReviewDeletion/api/adminPlaceReviewDeletionApi.ts",
-    "src/pages/recommendationMetrics/RecommendationMetricsPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/pages/scout/ScoutPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/pages/trustScore/TrustScorePage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/pages/verifiedBoostProduct/VerifiedBoostProductPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+    "src/features/assistant/model/assistantTools.ts -> src/features/admin/placeReviewDeletion/api/adminPlaceReviewDeletionApi.ts"
   ],
   "apiInventoryCount": 203,
-  "apiInventoryHash": "ac4ad173af3e9d4cabd2acc128f599aae682004f4d76618b2417cd77ec2bfe5b"
+  "apiInventoryHash": "d721174bbfb0b3255d82419cb6dc27ec929f4eae620f77c7cbc57523d1c185dc"
 }

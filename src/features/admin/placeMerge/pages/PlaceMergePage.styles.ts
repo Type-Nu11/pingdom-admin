@@ -1,5 +1,6 @@
 import styled, { css } from 'styled-components'
 import { typo, adminColors, radius } from '../../../../styles/theme'
+import { workspaceButton, workspacePageInset, workspaceSpacing } from '../../../../shared/ui/workspaceControls.styles'
 
 const neutral = adminColors
 
@@ -7,12 +8,9 @@ export const Content = styled.main`
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  padding: 32px;
+  ${workspacePageInset}
   background: ${neutral.background};
 
-  @media (max-width: 720px) {
-    padding: 24px 16px;
-  }
 `
 
 export const PageStack = styled.div`
@@ -20,7 +18,7 @@ export const PageStack = styled.div`
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: ${workspaceSpacing.stack}px;
 `
 
 export const PageHeader = styled.header`
@@ -86,28 +84,7 @@ export const HeaderActions = styled.div`
 `
 
 export const HeaderButton = styled.button`
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: ${radius.pill};
-  background: ${neutral.surfaceLow};
-  color: ${neutral.text};
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: ${neutral.primaryTint};
-    color: ${neutral.primaryForeground};
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.55;
-  }
+  ${workspaceButton('secondary')}
 `
 
 export const Notice = styled.p<{ $variant?: 'error' | 'success' }>`
@@ -459,53 +436,12 @@ export const ActionHint = styled.p`
 `
 
 export const PrimaryButton = styled.button`
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
+  ${workspaceButton('primary')}
   flex-shrink: 0;
-  padding: 0 16px;
-  border: 0;
-  border-radius: ${radius.pill};
-  background: ${neutral.primaryAction};
-  color: ${neutral.primaryText};
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: ${neutral.primaryForeground};
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
 `
 
 export const SecondaryButton = styled.button`
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: ${radius.pill};
-  background: ${neutral.surfaceLow};
-  color: ${neutral.text};
-  ${typo.label.bold}
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: ${neutral.primaryTint};
-    color: ${neutral.primaryForeground};
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
+  ${workspaceButton('secondary')}
 `
 
 export const EmptyState = styled.div`
@@ -634,22 +570,7 @@ export const ModalTitle = styled.h2`
 `
 
 export const ModalCloseButton = styled.button`
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border: 0;
-  border-radius: ${radius.pill};
-  background: transparent;
-  color: ${neutral.muted};
-  cursor: pointer;
-
-  &:hover {
-    background: ${neutral.surfaceLow};
-    color: ${neutral.primaryForeground};
-  }
+  ${workspaceButton('icon', 'compact')}
 `
 
 export const ModalBody = styled.div`

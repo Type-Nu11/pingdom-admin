@@ -7,6 +7,12 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // Keep the historical Git path while overlaying the regression at its current path.
 const relocated = {
+  "src/pages/scout/ScoutPage.tsx": "src/features/admin/scout/pages/ScoutPage.tsx",
+  "src/hooks/useAdminScouts.ts": "src/features/admin/scout/hooks/useAdminScouts.ts",
+  "src/pages/merchantPlaceRegistration/MerchantPlaceRegistrationPage.tsx": "src/features/merchant/placeRegistration/pages/MerchantPlaceRegistrationPage.tsx",
+  "src/hooks/useMerchantOffers.ts": "src/features/merchant/offer/hooks/useMerchantOffers.ts",
+  "src/hooks/useMerchantPlaceApplications.ts": "src/features/merchant/placeApplication/hooks/useMerchantPlaceApplications.ts",
+  "src/hooks/useMerchantPlaceRegistrations.ts": "src/features/merchant/placeRegistration/hooks/useMerchantPlaceRegistrations.ts",
   'src/hooks/useAdminNotificationOperations.ts': 'src/features/admin/notificationOperations/hooks/useAdminNotificationOperations.ts',
 }
 const cases = [
@@ -42,7 +48,9 @@ try {
           const path = relocated[file] ?? file
           let source = git('show', `${old}:${file}`)
           if (path !== file) source = source.toString().replace(/(\bfrom\s+['"])(\.[^'"]+)(['"])/g, (_, prefix, specifier, suffix) => {
-            const target = resolve(cwd, dirname(file), specifier)
+            const original = relative(cwd, resolve(cwd, dirname(file), specifier))
+            const target = resolve(cwd, relocated[original] ?? relocated[original + '.ts']?.replace(/\.ts$/, '')
+              ?? relocated[original + '.tsx']?.replace(/\.tsx$/, '') ?? original)
             const next = relative(resolve(cwd, dirname(path)), target)
             return prefix + (next.startsWith('.') ? next : './' + next) + suffix
           })

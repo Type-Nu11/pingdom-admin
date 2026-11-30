@@ -11,7 +11,7 @@ const {MemoryRouter,useLocation}=await import('react-router-dom')
 const server=await createServer({server:{middlewareMode:true,ws:false},appType:'custom',ssr:{noExternal:['styled-components']},plugins:[{name:'dashboard-state',enforce:'pre',load(id){if(id.endsWith('/hooks/useAdminDashboard.ts')) return 'export function useAdminDashboard(){return globalThis.dashboardState}'}}]})
 const {AuthContext}=await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const {AdminNotificationContext}=await server.ssrLoadModule('/src/app/providers/AdminNotificationContext.ts')
-const {default:Page}=await server.ssrLoadModule('/src/pages/dashboard/DashboardPage.tsx')
+const {default:Page}=await server.ssrLoadModule('/src/features/admin/dashboard/pages/DashboardPage.tsx')
 const {AdminPendingWork}=await server.ssrLoadModule('/src/components/adminNotification/AdminPendingWork.tsx')
 let root,location,work
 const emptyWork = {key:'community-reports',title:'커뮤니티 신고',description:'심사 대기 신고',path:'/community-reports',status:'success',count:0,updatedAt:1}

@@ -102,7 +102,7 @@ test('admin sidebar displays both footer icons without changing the logout label
 })
 
 test('dashboard injects its original styled components and icon without importing a page into the layout', async () => {
-  const S = await server.ssrLoadModule('/src/pages/dashboard/DashboardPage.styles.ts')
+  const S = await server.ssrLoadModule('/src/features/admin/dashboard/pages/DashboardPage.styles.ts')
   await render(h(AdminLayout, { identifier: '대시보드 관리자', parts: S, icon: S.MaterialIcon, header: h(S.TopTitle, { as: 'h1' }, '대시보드') }, '내용'))
   assert.ok(document.getElementById('admin-main-scroll-area').classList.contains(S.MainArea.styledComponentId))
   assert.ok(document.querySelector('nav').classList.contains(S.SideNav.styledComponentId))

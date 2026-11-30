@@ -13,7 +13,7 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceContext } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { useMerchantPlaceOperations } = await server.ssrLoadModule('/src/hooks/useMerchantPlaceOperations.ts')
+const { useMerchantPlaceOperations } = await server.ssrLoadModule('/src/features/merchant/placeOperations/hooks/useMerchantPlaceOperations.ts')
 const originalFetch = globalThis.fetch
 const MiB = 1024 * 1024
 const mediaPath = '/merchant-owner/places/1/media'
@@ -88,7 +88,7 @@ for (const [size, type, message] of [
 }
 
 test('upload guidance states the same 20MB limit', async () => {
-  const page = await readFile('src/pages/merchantPlaceOperations/MerchantPlaceOperationsPage.tsx', 'utf8')
+  const page = await readFile('src/features/merchant/placeOperations/pages/MerchantPlaceOperationsPage.tsx', 'utf8')
   assert.match(page, /최대 20MB/)
   assert.doesNotMatch(page, /최대 10MB/)
 })

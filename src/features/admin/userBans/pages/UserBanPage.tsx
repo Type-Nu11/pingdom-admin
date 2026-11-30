@@ -22,7 +22,7 @@ import type {
   AdminSortDirection,
   AdminUserSanctionAction,
 } from '../types/adminUserBan.types'
-import * as U from '../../../../pages/adminUtility/AdminUtilityPage.styles'
+import * as U from '../../../../shared/ui/admin/AdminUtilityPage.styles'
 import * as S from '../../../../app/layouts/AdminShell.styles'
 
 const ADMIN_BANNED_USER_PAGE_SIZE = 20

@@ -36,7 +36,6 @@ try {
       if (url.pathname === '/missing-qa-image.png') return route.fulfill({ status: 404, body: '' })
       return url.hostname === '127.0.0.1' && !url.pathname.startsWith('/api/') ? route.continue() : route.abort()
     })
-    await page.goto(url)
     const list = page.getByLabel('장소 목록', { exact: true })
     const search = page.getByRole('searchbox', { name: '장소명, 등록자 ID, 주소 검색' })
     const next = page.getByRole('button', { name: '다음 페이지로 이동' })
@@ -65,6 +64,35 @@ try {
     const expectAborted = location => page.waitForFunction(location => window.qaRequests.some(req => req.aborted &&
       (location.startsWith('/') ? req.url === location : req.params?.keyword === location)), location)
 
+    // Keep both requests under test control and observe the UI between cancellation and dispatch.
+    await page.addInitScript(() => {
+      if (new URLSearchParams(location.search).has('initial-search')) window.qaHold = 'list::1'
+    })
+    await page.goto(url + '&initial-search')
+    await pending('list::1')
+    await hold('list:합성 장소 2:1')
+    await list.evaluate(element => {
+      const states = []
+      const observer = new MutationObserver(() => states.push({
+        busy: element.getAttribute('aria-busy'),
+        empty: element.textContent.includes('선택한 조건에 맞는 장소가 없습니다.'),
+      }))
+      observer.observe(element, { attributes: true, attributeFilter: ['aria-busy'], childList: true, subtree: true })
+      window.qaStopListObserver = () => { observer.disconnect(); return states }
+    })
+    await search.fill('합성 장소 2')
+    await expectAborted('')
+    await pending('list:합성 장소 2:1')
+    const waitingStates = await page.evaluate(() => window.qaStopListObserver())
+    assert.ok(waitingStates.every(state => state.busy === 'true' && !state.empty),
+      'the first search does not show an empty list while waiting to dispatch')
+    assert.equal(await list.getAttribute('aria-busy'), 'true')
+    await release('list:합성 장소 2:1')
+    await item(2).waitFor()
+    await ready()
+    await release('list::1')
+
+    await page.goto(url)
     await expectFit([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     assert.equal(await markers.count(), 10)
     await assertRequest({ page: 1, keyword: '', sortParam: 'LATEST' })

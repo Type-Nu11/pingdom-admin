@@ -28,7 +28,7 @@ test('no legacy post processing clients remain; shared media and S3 maintenance 
     '/admin/place-review-deletion-requests', '/merchant-owner/places/{placeId}/media']) {
     assert.ok(inventory.some(r => r.path === path && r.callers.length), path)
   }
-  assert.match(readFileSync('src/types/merchantStore.types.ts', 'utf8'), /sourceMapImageId/)
+  assert.match(readFileSync('src/features/merchant/store/types/merchantStore.types.ts', 'utf8'), /sourceMapImageId/)
 })
 
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })

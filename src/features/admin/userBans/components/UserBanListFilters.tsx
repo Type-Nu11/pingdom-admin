@@ -4,7 +4,7 @@ import { AdminDateTimePicker } from '../../../../components/common/AdminDateTime
 import type { AdminBanType, AdminBannedUserListSortBy, AdminSortDirection } from '../types/adminUserBan.types'
 import { AdminFilterMenu } from './UserBanFilterMenu'
 import { BAN_TYPE_FILTER_OPTIONS, BAN_LIST_SORT_OPTIONS, SORT_DIRECTION_OPTIONS } from '../model/userBan.options'
-import * as U from '../../../../pages/adminUtility/AdminUtilityPage.styles'
+import * as U from '../../../../shared/ui/admin/AdminUtilityPage.styles'
 
 interface UserBanListFiltersProps {
   banSearchQuery: string

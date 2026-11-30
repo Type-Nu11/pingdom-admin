@@ -13,7 +13,7 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceContext } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { default: Page } = await server.ssrLoadModule('/src/pages/merchantPlaceReview/MerchantPlaceReviewPage.tsx')
+const { default: Page } = await server.ssrLoadModule('/src/features/merchant/placeReview/pages/MerchantPlaceReviewPage.tsx')
 const auth = { clearAuth() {}, logout: async () => {}, user: { id: 99, username: 'test-merchant', role: 'MERCHANT' }, isAuthenticated: true, isAuthReady: true }
 const selection = { selectedPlaceId: 1, selectPlace() {}, syncPlaces: () => 1 }
 const base = { placeId: 1, userId: 2, recommendReason: null, recommendReasons: ['CLEAN'], imageUrls: [], createdAt: '2026-09-30T04:35:00+09:00' }

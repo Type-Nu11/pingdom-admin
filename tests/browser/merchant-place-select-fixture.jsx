@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthContext } from '../../src/app/providers/AuthContext'
 import { MerchantPlaceProvider } from '../../src/app/providers/MerchantPlaceProvider'
-import MerchantMenuPage from '../../src/pages/merchantMenu/MerchantMenuPage'
+import MerchantMenuPage from '../../src/features/merchant/menu/pages/MerchantMenuPage'
 import { GlobalStyle } from '../../src/styles/globalStyle'
 import client from '../../src/api/customAxios'
 

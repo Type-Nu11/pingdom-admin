@@ -27,7 +27,7 @@ try {
   await server.listen(); browser = await chromium.launch()
   const base = `http://127.0.0.1:${server.httpServer.address().port}`
   console.log(`Screenshots: ${output}`)
-  for (const [width, height] of [[1920, 1080], [1366, 768], [390, 844]]) {
+  for (const [width, height] of [[1920, 1080], [1280, 715], [390, 660], [320, 600]]) {
     const context = await browser.newContext({ viewport: { width, height } })
     page = await context.newPage(); page.setDefaultTimeout(10000)
     const errors = []; page.on('pageerror', error => errors.push(error.message))
@@ -52,7 +52,56 @@ try {
     await page.screenshot({ path: join(output, `login-error-${width}.png`) })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
     await page.reload()
-    await page.getByRole('status').filter({ hasText: '로그인 인증' }).waitFor()
+    const notice = page.getByRole('status').filter({ hasText: '로그인 인증' })
+    await notice.waitFor()
+    const username = page.getByLabel('관리자 아이디')
+    const loginButton = page.getByRole('button', { name: '로그인', exact: true })
+    const logo = page.getByRole('img', { name: 'PingDom', exact: true })
+    await logo.evaluate(image => image.decode())
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const fieldsBefore = await Promise.all([username.boundingBox(), loginButton.boundingBox(), logo.boundingBox()])
+    assert.equal(fieldsBefore[0].height, 52)
+    assert.equal(fieldsBefore[1].height, 52)
+    assert.ok(Math.abs(fieldsBefore[2].width - Math.min(320, width * 0.82)) < 1)
+    if (width >= 390) {
+      assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight), height,
+        `${width}×${height}: the full login page fits without vertical scroll`)
+    }
+    const noticeBox = await notice.boundingBox()
+    assert.equal(await notice.evaluate(element => getComputedStyle(element).position), 'fixed')
+    assert.ok(noticeBox && noticeBox.y >= 0 && noticeBox.y <= 24 && noticeBox.x >= 0 && noticeBox.x + noticeBox.width <= width)
+    assert.ok(noticeBox.width <= Math.min(600, width - 24))
+    const spacing = await notice.evaluate(element => {
+      const [icon, content, close] = [...element.children].map(child => child.getBoundingClientRect())
+      const frame = element.getBoundingClientRect()
+      return { left: icon.left - frame.left, right: frame.right - close.right, gaps: [content.left - icon.right, close.left - content.right],
+        closeWidth: close.width, closeHeight: close.height }
+    })
+    assert.deepEqual(spacing, { left: 15, right: 15, gaps: [4, 4], closeWidth: 36, closeHeight: 36 })
+    const { lineCount, centered, extraSpace } = await notice.locator(':scope > span:not([aria-hidden])').evaluate(element => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const lines = [...range.getClientRects()]
+      const { left, width } = element.parentElement.getBoundingClientRect()
+      return {
+        lineCount: new Set(lines.map(rect => rect.top)).size,
+        centered: lines.every(rect => Math.abs(rect.left + rect.width / 2 - (left + width / 2)) < 1),
+        extraSpace: element.getBoundingClientRect().width - Math.max(...lines.map(rect => rect.width)),
+      }
+    })
+    assert.ok(centered, 'each text line is centered relative to the notice')
+    assert.ok(width > 640 ? lineCount === 1 : lineCount > 1, `${width}px: unexpected notice line count ${lineCount}`)
+    if (width > 640) assert.ok(extraSpace < 1, 'the single-line message does not leave extra room beside the text')
+    assert.ok(noticeBox.y + noticeBox.height < fieldsBefore[2].y, `${width}px: the notice does not cover the logo`)
+    const align = await notice.evaluate(element => [...element.children].map(child => {
+      const box = child.getBoundingClientRect()
+      return box.y + box.height / 2
+    }))
+    assert.ok(Math.max(...align) - Math.min(...align) < 1, 'icon, copy, and close button are vertically centered')
+    await notice.getByRole('button', { name: '안내 닫기' }).click()
+    await notice.waitFor({ state: 'hidden' })
+    assert.deepEqual(await Promise.all([username.boundingBox(), loginButton.boundingBox(), logo.boundingBox()]), fieldsBefore)
+    assert.equal(await username.evaluate(element => document.activeElement === element), true)
     await login()
     await page.getByTestId('route').filter({ hasText: '/places?placeId=8' }).waitFor()
     assert.equal(new URL(page.url()).search, '?placeId=8')
@@ -78,6 +127,26 @@ try {
     assert.deepEqual(errors, [])
     await context.close()
   }
+  const recovery = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+  page = await recovery.newPage()
+  page.setDefaultTimeout(10000)
+  await page.goto(`${base}/login?qaRecovery=1`)
+  const fallback = page.getByRole('alert').filter({ hasText: '로그인 상태를 확인하지 못했습니다.' })
+  await fallback.waitFor()
+  for (const label of ['다시 확인', '직접 로그인']) {
+    const button = fallback.getByRole('button', { name: label, exact: true })
+    await page.mouse.move(1, 1)
+    const before = await button.evaluate(element => getComputedStyle(element).backgroundColor)
+    await button.hover()
+    assert.notEqual(await button.evaluate(element => getComputedStyle(element).backgroundColor), before)
+  }
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  const signIn = fallback.getByRole('button', { name: '직접 로그인' })
+  assert.equal(await signIn.evaluate(element => element.matches(':focus-visible') && getComputedStyle(element).outlineStyle === 'solid'), true)
+  await page.keyboard.press('Enter')
+  await page.getByRole('heading', { name: '관리자 로그인' }).waitFor()
+  await recovery.close()
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'failure.png') })
   throw error

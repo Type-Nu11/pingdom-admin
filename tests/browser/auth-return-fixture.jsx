@@ -13,7 +13,7 @@ import { GlobalStyle } from '../../src/styles/globalStyle'
 
 const token = id => `header.${btoa(JSON.stringify({ sub: String(id), type: 'access' }))}.signature`
 const login = (id = 1, role = 'ADMIN') => ({ id, role, username: `synthetic-${id}`, accessToken: token(id) })
-window.qaMode = 'expired'
+window.qaMode = new URLSearchParams(location.search).get('qaRecovery') === '1' ? 'refresh503' : 'expired'
 window.qaRequests = []
 window.qaLogin = { id: 1, role: 'ADMIN' }
 const response = (config, data = {}) => ({ config, data, status: 200, statusText: 'OK', headers: {} })

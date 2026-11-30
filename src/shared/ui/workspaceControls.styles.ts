@@ -57,7 +57,12 @@ export function workspaceButton(role: ButtonRole, size: ButtonSize = 'standard')
       }
     }
 
-    &:active:not(:disabled):not([aria-disabled='true']) { filter: brightness(0.94); }
+    /* A filter would create a containing block and shrink stretched card hit areas on pointer-down. */
+    &:active:not(:disabled):not([aria-disabled='true']) {
+      background: ${style.hover};
+      color: ${style.hoverText ?? style.text};
+      box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 5%);
+    }
     &:focus-visible { outline: 2px solid ${colors.primaryForeground}; outline-offset: 2px; }
     &:disabled, &[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
     &[aria-busy='true'] { cursor: wait; }

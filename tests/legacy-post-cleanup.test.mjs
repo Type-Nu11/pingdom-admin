@@ -11,7 +11,7 @@ test('retired modules and menu entries are removed; old links redirect without m
     'types/adminReport.types.ts', 'types/adminReportAppeal.types.ts',
     'pages/reportedUsers/ReportedUsersPage.tsx', 'pages/reportAppeal/ReportAppealPage.tsx',
   ]) assert.equal(existsSync('src/' + path), false, path)
-  const menu = readFileSync('src/components/navigation/AdminNavigationMenu.tsx', 'utf8')
+  const menu = readFileSync('src/components/navigation/navigationConfig.ts', 'utf8')
   assert.doesNotMatch(menu, /신고 사용자|신고 이의제기|reports\/appeals|reports\/reported-users/)
   const router = readFileSync('src/app/router/Router.tsx', 'utf8')
   for (const path of ['/reports/appeals', '/reports/reported-users']) {

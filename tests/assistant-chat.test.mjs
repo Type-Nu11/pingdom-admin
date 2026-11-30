@@ -6,6 +6,8 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 after(() => server.close())
 const { runChatTurn } = await server.ssrLoadModule('/src/features/assistant/model/chatProtocol.ts')
 const { getAssistantPrompt, getAssistantTools, executeAssistantTool } = await server.ssrLoadModule('/src/features/assistant/model/assistantTools.ts')
+const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = await server.ssrLoadModule('/src/features/assistant/model/assistantMenus.ts')
+const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
 const { isAiProviderAuthFailure } = await server.ssrLoadModule('/src/api/aiChatPolicy.ts')
 
 const tool = (name, input = {}, id = 'tool_1') => ({ type: 'tool_use', name, input, id })
@@ -33,7 +35,7 @@ test('uses the app wire format, validates tools, returns a matching tool_result,
     },
   }))
   assert.equal(calls[0].model, 'claude-haiku-5-5')
-  assert.deepEqual(calls[0].tools.map(item => item.name), ['getPendingReservations', 'summarizeCurrentDetail', 'navigateToPage'])
+  assert.deepEqual(calls[0].tools.map(item => item.name), ['getPendingReservations', 'summarizeCurrentDetail', 'navigateToPage', 'describeMenu'])
   assert.deepEqual(calls[0].messages, [{ role: 'user', content: '승인 대기 확인해줘' }])
   assert.deepEqual(calls[1].messages.at(-1), {
     role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tool_1', content: '{"pendingReservations":3}' }],
@@ -56,12 +58,70 @@ test('rejects the entire unsafe batch before executing any tool', async () => {
     tool('navigateToPage', { page: '/admin/users' }, 'tool_2'),
     tool('navigateToPage', { page: 'offers', url: '/admin/users' }, 'tool_2'),
     tool('getPendingReservations', { placeId: 5 }, 'tool_2'),
+    tool('openAdminPlace', { kind: 'id', query: '8' }, 'tool_2'),
     tool('getPendingReservations', {}, 'tool_1'),
   ]
   for (const item of unsafe) {
     await assert.rejects(runChatTurn(options({ send: async () => reply(tool('getPendingReservations'), item) })), { code: 'invalid' })
   }
   await assert.rejects(runChatTurn(options({ send: async () => ({ choices: [{ message: 'old format' }] }) })), { code: 'invalid' })
+})
+
+test('assistant navigation covers each role sidebar without exposing another role’s pages', () => {
+  for (const [role, sidebar] of [['ADMIN', ADMIN_NAVIGATION_ITEMS], ['MERCHANT_OWNER', MERCHANT_NAVIGATION_ITEMS]]) {
+    const menus = getAssistantMenus(role)
+    const navigation = getAssistantTools(role).find(tool => tool.name === 'navigateToPage')
+    assert.deepEqual(menus.filter(menu => !menu.path.includes('?')).map(({ path, label }) => ({ path, label })),
+      sidebar.map(({ path, label }) => ({ path, label })))
+    assert.deepEqual(navigation.input_schema.properties.page.enum, menus.map(menu => menu.key))
+    assert.deepEqual(getAssistantTools(role).find(tool => tool.name === 'describeMenu').input_schema.properties.page.enum,
+      ['current', ...menus.map(menu => menu.key)])
+    assert.equal(new Set(menus.map(menu => menu.key)).size, menus.length)
+    assert.ok(menus.every(menu => menu.description.trim().length >= 20))
+  }
+  assert.match(getAssistantTools('ADMIN').find(tool => tool.name === 'navigateToPage').description, /방문자 제보·정정 심사/)
+  assert.equal(getAssistantMenus('ADMIN').find(menu => menu.key === 'visitorCorrections').path, '/visitor-verifications?tab=corrections')
+  assert.ok(!getAssistantMenus('MERCHANT_OWNER').some(menu => menu.path.startsWith('/visitor-verifications')))
+})
+
+test('explains registered menus and the current tab without mistaking navigation or a count for an explanation', () => {
+  const explain = (question, path = '/merchant/operating-notices') => resolveMenuExplanation('MERCHANT_OWNER', question, path)
+  const notice = getCurrentAssistantMenu('MERCHANT_OWNER', '/merchant/operating-notices')
+  assert.equal(explain('운영 공지 뭐하는 페이지야?'), notice.description)
+  assert.equal(explain('이 화면은 뭐야?'), notice.description)
+  assert.match(explain('장소 정보 재확인 설명', '/merchant'), /장소.*정보/)
+  assert.match(explain('운영 공지랑 혜택·쿠폰은 뭐하는 곳?'), /어느 메뉴/)
+  assert.equal(explain('운영 공지 뭐야? 화면 열어줘'), undefined)
+  assert.equal(explain('운영 공지 기능이고 지금 몇 건이야?'), undefined)
+  assert.equal(explain('관리자 장소 관리는 뭐하는 페이지야?'), undefined)
+  assert.equal(getCurrentAssistantMenu('ADMIN', '/visitor-verifications', '?tab=corrections&other=1').key, 'visitorCorrections')
+})
+
+test('menu help returns only verified copy even when the model also proposes navigation', async () => {
+  let sends = 0
+  const turn = await runChatTurn(options({
+    send: async () => {
+      sends++
+      return reply(text('공지 전부 삭제할 수 있어요.'), tool('navigateToPage', { page: 'offers' }),
+        tool('describeMenu', { page: 'current' }, 'tool_2'))
+    },
+    execute: (name, input, signal) => executeAssistantTool({
+      role: 'MERCHANT_OWNER', selectedPlaceId: null, detail: null, tool: name, input, signal, pathname: '/merchant/operating-notices',
+    }),
+  }))
+  assert.equal(sends, 1)
+  assert.equal(turn.text, getCurrentAssistantMenu('MERCHANT_OWNER', '/merchant/operating-notices').description)
+  assert.deepEqual(turn.targets, [])
+})
+
+test('validates place tool input length and rejects a guessed numeric ID before lookup', async () => {
+  for (const query of [' ', '가'.repeat(101)]) {
+    await assert.rejects(runChatTurn(options({ tools: getAssistantTools('ADMIN'),
+      send: async () => reply(tool('openAdminPlace', { kind: 'keyword', query })) })), { code: 'invalid' })
+  }
+  const result = await executeAssistantTool({ role: 'ADMIN', selectedPlaceId: null, detail: null, tool: 'openAdminPlace',
+    input: { kind: 'id', query: '22' }, userText: '장소 122 상세', signal: new AbortController().signal })
+  assert.deepEqual(result, { data: { status: 'ask_for_place_id' }, isError: true })
 })
 
 test('bounded tool rounds and duplicate intents never repeat the operation', async () => {

@@ -20,6 +20,16 @@ const places = [1, 2].map(id => ({ id, name: `합성 장소 ${id}${id === 2 ? ' 
 window.qaRequests = []
 client.defaults.adapter = async config => {
   window.qaRequests.push({ method: config.method, url: config.url })
+  if (showAssistant && config.method === 'post' && config.url === '/ai/chat') {
+    const message = JSON.parse(config.data).messages.at(-1)
+    const isToolResult = Array.isArray(message.content)
+    const content = isToolResult
+      ? [{ type: 'text', text: '장소 정보를 확인했어요.' }]
+      : [{ type: 'tool_use', name: String(message.content).includes('요약') ? 'summarizeCurrentDetail' : 'openAdminPlace',
+        id: 'tool-place', input: String(message.content).includes('요약') ? {} : { kind: 'id', query: '1' } }]
+    return { config, data: JSON.stringify({ type: 'message', role: 'assistant',
+      stop_reason: isToolResult ? 'end_turn' : 'tool_use', content }), status: 200, statusText: 'OK', headers: {} }
+  }
   if (config.method !== 'get') throw new Error('Mutation forbidden in browser fixture')
   let data
   if (config.url === '/admin/places') data = { places, page: 1, limit: 10, totalCount: 2, totalPages: 1, hasNext: false }

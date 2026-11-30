@@ -2,6 +2,7 @@ import { AdminLayout } from '../../../../app/layouts/AdminLayout'
 import * as AdminShell from '../../../../app/layouts/AdminShell.styles'
 import { MaterialIcon } from '../../../../shared/ui/MaterialIcon'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAssistantDetail } from '../../../assistant/model/AssistantDetailContext'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AdminNotificationButton } from '../../../../components/adminNotification/AdminNotificationButton'
 import {
@@ -135,6 +136,16 @@ function PlaceManagePage() {
   } = useAdminPlaces({
     limit: ADMIN_PLACE_PAGE_SIZE,
   })
+  const assistantDetail = useMemo(() => {
+    if (!placeDetail || !linkedPlaceId || Number(linkedPlaceId) !== placeDetail.id || isDetailLoading || detailErrorMessage) return null
+    return { role: 'ADMIN' as const, facts: [
+      { label: '장소 이름', value: placeDetail.name },
+      { label: '주소', value: placeDetail.address || '주소 정보 없음' },
+      { label: '카테고리', value: getPlaceCategoryLabel(placeDetail) },
+    ] }
+  }, [placeDetail, linkedPlaceId, isDetailLoading, detailErrorMessage])
+  useAssistantDetail(assistantDetail)
+
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(() => {

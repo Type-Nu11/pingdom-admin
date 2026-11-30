@@ -8,7 +8,7 @@ import * as Shared from '../../features/admin/placeMerge/pages/PlaceMergePage.st
 export function UnsavedChangesProvider({ children }: PropsWithChildren) {
   const forms = useRef(new Map<string, FormProtection>())
   const [protections, setProtections] = useState<FormProtection[]>([])
-  const [pending, setPending] = useState<{ action: () => void; id?: string } | null>(null)
+  const [pending, setPending] = useState<{ action: () => void; id?: string; onCancel?: () => void } | null>(null)
   const pendingRef = useRef(pending)
   const allowingTransition = useRef(false)
   const dirty = protections.some(form => form.dirty)
@@ -25,12 +25,12 @@ export function UnsavedChangesProvider({ children }: PropsWithChildren) {
     else forms.current.delete(id)
     setProtections([...forms.current.values()])
   }, [])
-  const request = useCallback((action: () => void, id?: string) => {
-    if (pendingRef.current) return
+  const request = useCallback((action: () => void, id?: string, onCancel?: () => void) => {
+    if (pendingRef.current) { onCancel?.(); return }
     const selected = id ? [forms.current.get(id)] : [...forms.current.values()]
-    if (selected.some(form => form?.busy)) return
+    if (selected.some(form => form?.busy)) { onCancel?.(); return }
     if (selected.some(form => form?.dirty)) {
-      const next = { action, id }
+      const next = { action, id, onCancel }
       pendingRef.current = next
       setPending(next)
     } else action()
@@ -53,9 +53,11 @@ export function UnsavedChangesProvider({ children }: PropsWithChildren) {
   }, [dirty, busy])
 
   const cancel = () => {
+    const onCancel = pendingRef.current?.onCancel
     pendingRef.current = null
     setPending(null)
     if (blocker.state === 'blocked') blocker.reset()
+    onCancel?.()
   }
   const confirm = () => {
     if (busy) return

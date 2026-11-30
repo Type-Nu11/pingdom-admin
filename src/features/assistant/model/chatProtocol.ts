@@ -7,12 +7,13 @@ const MAX_ROUNDS = 4
 const MAX_HISTORY_MESSAGES = 32
 const MAX_BATCH_TOOLS = 4
 
+type StringInput = { type: 'string'; enum: string[] } | { type: 'string'; minLength: number; maxLength: number }
 export type ToolDefinition = {
   name: string
   description: string
   input_schema: {
     type: 'object'
-    properties: Record<string, { type: 'string'; enum: string[] }>
+    properties: Record<string, StringInput>
     required: string[]
     additionalProperties: false
   }
@@ -34,17 +35,28 @@ export type ChatRequest = {
   tools: ToolDefinition[]
 }
 export type ChatFact = { label: string; value: string }
+export type PlaceChoice = { id: number; name: string; address: string }
+export type PlaceMatch = { kind: 'open'; place: PlaceChoice }
+  | { kind: 'choose'; places: PlaceChoice[]; hasMore: boolean }
 export type ToolOutcome = {
   data: Record<string, unknown>
   isError?: boolean
   target?: string
   facts?: readonly ChatFact[]
+  placeMatch?: PlaceMatch
+  approvedReply?: string
 }
 export type ChatTurn = {
   messages: ChatMessage[]
   text: string
   targets: string[]
   facts: readonly ChatFact[]
+  placeMatches?: PlaceMatch[]
+}
+
+export function createLocalChatTurn(userText: string, text: string): ChatTurn {
+  return { messages: [{ role: 'user', content: userText }, { role: 'assistant', content: [{ type: 'text', text }] }],
+    text, targets: [], facts: [] }
 }
 export class ChatProtocolError extends Error {
   constructor(public readonly code: 'invalid' | 'limit' | 'input' | 'sensitive') { super(code) }
@@ -103,8 +115,11 @@ function parseReply(raw: unknown) {
 function validateInput(tool: ToolDefinition, value: Record<string, unknown>) {
   const { properties, required } = tool.input_schema
   return required.every(key => Object.hasOwn(value, key))
-    && Object.keys(value).every(key => Object.hasOwn(properties, key)
-      && typeof value[key] === 'string' && properties[key].enum.includes(value[key]))
+    && Object.entries(value).every(([key, text]) => {
+      if (!Object.hasOwn(properties, key) || typeof text !== 'string') return false
+      const rule = properties[key]
+      return 'enum' in rule ? rule.enum.includes(text) : text.trim().length >= rule.minLength && text.length <= rule.maxLength
+    })
 }
 
 export async function runChatTurn(options: {
@@ -122,6 +137,7 @@ export async function runChatTurn(options: {
   // Trim entire turns so a tool_use can never be detached from its tool_result.
   const prior = options.history.slice(-10)
   const targets = new Set<string>()
+  const placeMatches = new Set<PlaceMatch>()
   const facts = new Map<string, ChatFact>()
   const usedIds = new Set<string>()
   const outcomes = new Map<string, ToolOutcome>()
@@ -146,7 +162,8 @@ export async function runChatTurn(options: {
     const parsed = parseReply(raw)
     if (!parsed.tools.length) {
       messages.push({ role: 'assistant', content: parsed.blocks })
-      return { messages, text: parsed.answer, targets: [...targets], facts: [...facts.values()] }
+      return { messages, text: parsed.answer, targets: [...targets], facts: [...facts.values()],
+        ...(placeMatches.size ? { placeMatches: [...placeMatches] } : {}) }
     }
     if (round === MAX_ROUNDS) throw new ChatProtocolError('limit')
     // Validate the entire batch before any tool can access app data.
@@ -157,6 +174,7 @@ export async function runChatTurn(options: {
     }
     messages.push({ role: 'assistant', content: parsed.blocks })
     const results: ToolResultBlock[] = []
+    const approvedReplies = new Set<string>()
     for (const tool of parsed.tools) {
       signal.throwIfAborted()
       const key = JSON.stringify([tool.name, Object.entries(tool.input).sort(([left], [right]) => left.localeCompare(right))])
@@ -167,6 +185,8 @@ export async function runChatTurn(options: {
       }
       signal.throwIfAborted()
       if (outcome.target) targets.add(outcome.target)
+      if (outcome.placeMatch) placeMatches.add(outcome.placeMatch)
+      if (outcome.approvedReply) approvedReplies.add(outcome.approvedReply)
       for (const fact of outcome.facts ?? []) facts.set(fact.label, fact)
       results.push({
         type: 'tool_result', tool_use_id: tool.id, content: JSON.stringify(outcome.data),
@@ -174,6 +194,11 @@ export async function runChatTurn(options: {
       })
     }
     messages.push({ role: 'user', content: results })
+    if (approvedReplies.size) {
+      const text = [...approvedReplies].join('\n\n')
+      messages.push({ role: 'assistant', content: [{ type: 'text', text }] })
+      return { messages, text, targets: [], facts: [] }
+    }
   }
   throw new ChatProtocolError('limit')
 }

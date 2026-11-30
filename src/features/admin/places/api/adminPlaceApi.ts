@@ -32,10 +32,11 @@ export async function getAdminPlaces({
   sortParam = DEFAULT_ADMIN_PLACE_SORT_PARAM,
   keyword = DEFAULT_ADMIN_PLACE_KEYWORD,
   category,
-}: AdminPlaceListRequest = {}) {
+}: AdminPlaceListRequest = {}, signal?: AbortSignal) {
   const { data } = await customAxios.get<AdminPlaceListResponse>(
     ADMIN_PLACES_API_PATH,
     {
+      ...(signal ? { signal } : {}),
       params: {
         page,
         limit,
@@ -49,9 +50,9 @@ export async function getAdminPlaces({
   return data
 }
 
-export async function getAdminPlace(placeId: number) {
+export async function getAdminPlace(placeId: number, signal?: AbortSignal) {
   const { data } = await customAxios.get<AdminPlaceDetail>(
-    `${ADMIN_PLACES_API_PATH}/${placeId}`
+    `${ADMIN_PLACES_API_PATH}/${placeId}`, signal ? { signal } : undefined
   )
 
   return data

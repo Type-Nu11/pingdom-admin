@@ -3,7 +3,7 @@ import { UnsavedChangesContext } from '../components/common/UnsavedChangesContex
 
 export function useUnsavedNavigation() {
   const protection = useContext(UnsavedChangesContext)
-  return (action: () => void) => protection ? protection.request(action) : action()
+  return (action: () => void, onCancel?: () => void) => protection ? protection.request(action, undefined, onCancel) : action()
 }
 
 export function useUnsavedChanges(dirty: boolean, busy = false) {

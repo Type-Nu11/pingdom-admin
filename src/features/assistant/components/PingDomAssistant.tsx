@@ -1,21 +1,39 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useUnsavedNavigation } from '../../../hooks/useUnsavedChanges'
 import pingdyLogo from '../assets/pingdy.svg'
 import { AssistantTransportError, sendAssistantMessage } from '../api/assistantApi'
-import { CHAT_INPUT_LIMIT, ChatProtocolError, prepareUserText, runChatTurn, type ChatTurn } from '../model/chatProtocol'
-import { executeAssistantTool, getAssistantMenu, getAssistantPrompt, getAssistantTools, type AssistantDetail, type AssistantRole } from '../model/assistantTools'
+import { CHAT_INPUT_LIMIT, ChatProtocolError, createLocalChatTurn, prepareUserText, runChatTurn, type ChatTurn } from '../model/chatProtocol'
+import { getAssistantMenu, resolveMenuExplanation } from '../model/assistantMenus'
+import { executeAssistantTool, getAssistantPrompt, getAssistantTools, type AssistantDetail, type AssistantRole } from '../model/assistantTools'
 import { AssistantReplyText } from './AssistantReplyText'
 import {
   Button, ChatOptions, Composer, Dialog, ErrorText, Facts, Form, Header, Hints, InputLabel,
   Launcher, LauncherAnchor, LauncherHint, MoreButton, NewChatButton, OptionsPanel, Pending,
-  MessageBubble, SendButton, StarterSuggestions, Transcript, TypingDots,
+  MessageBubble, PlaceChoices, SendButton, StarterSuggestions, Transcript, TypingDots,
 } from './PingDomAssistant.styles'
 
 const examples = {
-  ADMIN: ['심사 대기 몇 건이야?', '이 신청 요약해줘', '커뮤니티 신고 화면 열어줘'],
-  MERCHANT_OWNER: ['승인 대기 예약 몇 건이야?', '이 예약 요약해줘', '쿠폰은 어디서 만들어?'],
+  ADMIN: ['심사 대기 몇 건이야?', '방문자 제보·정정 심사는 뭐하는 화면이야?', '장소 관리 열어줘'],
+  MERCHANT_OWNER: ['승인 대기 예약 몇 건이야?', '이 예약 요약해줘', '혜택·쿠폰 화면 열어줘'],
 }
-type DisplayTurn = ChatTurn & { id: number }
+const placePath = (id: number) => `/places?placeId=${id}`
+type NavigationTask = {
+  destination: string
+  fromKey: string
+  label: string
+  turnId: number
+  candidate?: boolean
+}
+type DisplayTurn = ChatTurn & { id: number; movementReply?: string }
+
+function isSameScreen(destination: string, pathname: string, search: string) {
+  const [path, query] = destination.split('?')
+  if (path !== pathname) return false
+  if (!query) return true
+  const params = new URLSearchParams(search)
+  return [...new URLSearchParams(query)].every(([key, value]) => params.get(key) === value)
+}
 
 function errorCopy(error: unknown) {
   if (error instanceof ChatProtocolError) {
@@ -53,6 +71,10 @@ function AssistantIcon({ name }: { name: 'close' | 'more' | 'new-chat' | 'send' 
 export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   role: AssistantRole; selectedPlaceId: number | null; readDetail: () => AssistantDetail | null
 }) {
+  const navigate = useNavigate()
+  const requestNavigation = useUnsavedNavigation()
+  const location = useLocation()
+  const currentLocationKey = useRef(location.key)
   const [history, setHistory] = useState<DisplayTurn[]>([])
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState<{ id: number; text: string } | null>(null)
@@ -60,6 +82,8 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   const [error, setError] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const movement = useRef<NavigationTask | null>(null)
   const inFlight = useRef<{ controller: AbortController; submittedDraft?: string } | null>(null)
   const sequence = useRef(0)
   const anchor = useRef<HTMLDivElement>(null)
@@ -75,15 +99,32 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   const hintId = `${id}-hint`
   const optionsId = `${id}-options`
 
+  const settleMovement = useCallback((task: NavigationTask, text: string) => {
+    if (movement.current !== task) return
+    movement.current = null
+    setMoving(false)
+    setHistory(previous => previous.map(turn => turn.id !== task.turnId ? turn : task.candidate
+      ? { ...turn, movementReply: text } : { ...turn, text }))
+  }, [])
+
   useLayoutEffect(() => () => {
     inFlight.current?.controller.abort()
     inFlight.current = null
+    movement.current = null
   }, [])
+  useLayoutEffect(() => {
+    currentLocationKey.current = location.key
+    const task = movement.current
+    if (!task || task.fromKey === location.key) return
+    const arrived = isSameScreen(task.destination, location.pathname, location.search)
+    queueMicrotask(() => settleMovement(task, arrived ? `${task.label}으로 이동했어요.`
+      : '요청한 화면으로 이동하지 못했어요.'))
+  }, [location.key, location.pathname, location.search, settleMovement])
   useLayoutEffect(() => { if (isOpen) textarea.current?.focus() }, [isOpen])
   useLayoutEffect(() => { if (optionsOpen) newChatButton.current?.focus() }, [optionsOpen])
   useLayoutEffect(() => {
     if (isOpen && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight
-  }, [isOpen, history, pendingText, error])
+  }, [isOpen, history, pendingText, moving, error])
   useLayoutEffect(() => {
     if (!isOpen) return
     function handleOutsideClick(event: MouseEvent) {
@@ -92,6 +133,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
       const path = event.composedPath()
       if (options.current && !path.includes(options.current)) setOptionsOpen(false)
       if (path.includes(widget)) return
+      if (movement.current && path.some(node => node instanceof Element && node.matches('[aria-modal="true"], dialog:modal'))) return
       cancel()
       setIsOpen(false)
     }
@@ -116,6 +158,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   }
 
   function startNewChat() {
+    if (movement.current) return
     cancel()
     setOptionsOpen(false)
     setHistory([])
@@ -124,8 +167,19 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
     textarea.current?.focus()
   }
 
+  function startMovement(task: NavigationTask) {
+    if (movement.current) return
+    movement.current = task
+    setMoving(true)
+    requestNavigation(() => {
+      if (movement.current !== task) return
+      const fail = () => settleMovement(task, '요청한 화면으로 이동하지 못했어요.')
+      try { void Promise.resolve(navigate(task.destination)).catch(fail) } catch { fail() }
+    }, () => settleMovement(task, '화면 이동을 취소했어요.'))
+  }
+
   async function submit(value: string, source: 'composer' | 'suggestion' = 'composer') {
-    if (inFlight.current) return
+    if (inFlight.current || movement.current) return
     let text: string
     try { text = prepareUserText(value) } catch (error) { setError(errorCopy(error)); return }
     const turn = { controller: new AbortController(), submittedDraft: source === 'composer' ? value : undefined }
@@ -136,13 +190,41 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
     if (turn.submittedDraft !== undefined) setDraft('')
     setPending({ id, text })
     try {
-      const answer = await runChatTurn({
-        history, userText: text, system: getAssistantPrompt(role), tools: getAssistantTools(role),
-        signal: turn.controller.signal, send: sendAssistantMessage,
-        execute: (tool, input, signal) => executeAssistantTool({ role, selectedPlaceId, detail, tool, input, signal }),
-      })
+      const { pathname, search } = location
+      const signal = turn.controller.signal
+      const localReply = resolveMenuExplanation(role, text, pathname, search)
+      let answer: ChatTurn
+      if (localReply) answer = createLocalChatTurn(text, localReply)
+      else {
+        answer = await runChatTurn({
+          history, userText: text, system: getAssistantPrompt(role), tools: getAssistantTools(role),
+          signal, send: sendAssistantMessage,
+          execute: (tool, input, toolSignal) => executeAssistantTool({
+            role, selectedPlaceId, detail, tool, input, signal: toolSignal, userText: text, pathname, search,
+          }),
+        })
+      }
       if (inFlight.current !== turn) return
-      setHistory(previous => [...previous.slice(-9), { ...answer, id }])
+      const [target] = answer.targets
+      const menu = answer.targets.length === 1 ? getAssistantMenu(role, target) : undefined
+      const [placeMatch] = answer.placeMatches ?? []
+      const destinationCount = answer.targets.length + (answer.placeMatches?.length ?? 0)
+      const place = placeMatch?.kind === 'open' ? placeMatch.place : undefined
+      const destination = destinationCount === 1 ? menu?.path ?? (place ? placePath(place.id) : undefined) : undefined
+      const sameScreen = destination && isSameScreen(destination, location.pathname, location.search)
+      const screenChanged = currentLocationKey.current !== location.key
+      const moves = destination && !screenChanged && !sameScreen
+      const replyText = destinationCount > 1 ? '어느 화면으로 이동할까요? 한 곳만 골라주세요.'
+        : destination && screenChanged ? '다른 화면으로 이동하셔서 이 요청의 화면 이동을 건너뛰었어요.'
+        : sameScreen ? `이미 ${menu?.label ?? place?.name} 화면에 있어요.`
+        : moves ? ''
+        : placeMatch?.kind === 'choose' ? (placeMatch.hasMore ? '다른 후보도 있어요. 아래에서 고르거나 장소 이름·주소를 더 자세히 알려주세요.' : '장소가 여러 곳 나왔어요. 상세를 볼 장소를 골라주세요.')
+        : answer.text
+      setHistory(previous => [...previous.slice(-9), { ...answer, text: replyText, id,
+        placeMatches: destinationCount === 1 ? answer.placeMatches : undefined }])
+      if (moves) {
+        startMovement({ destination, fromKey: location.key, label: place ? `${place.name} 상세 화면` : `${menu?.label} 화면`, turnId: id })
+      }
     } catch (error) {
       if (inFlight.current === turn) {
         setError(errorCopy(error))
@@ -161,10 +243,21 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
     ...(turn.text ? [<MessageBubble key={`assistant-${turn.id}`} $sender="assistant">
       <AssistantReplyText text={turn.text} />
       {turn.facts.length > 0 && <Facts>{turn.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</Facts>}
-      {turn.targets.map(key => {
-        const menu = getAssistantMenu(role, key)
-        return menu && <Link key={key} to={menu.path} onClick={dismiss}>{menu.label} 열기</Link>
-      })}
+      {role === 'ADMIN' && turn.placeMatches?.[0]?.kind === 'choose' && <PlaceChoices role="group" aria-label="장소 후보">
+        {turn.placeMatches[0].places.map(place => <Button type="button" key={place.id} disabled={Boolean(pendingText || moving)}
+          onClick={() => {
+            const destination = placePath(place.id)
+            if (!isSameScreen(destination, location.pathname, location.search)) {
+              setHistory(previous => previous.map(item => item.id === turn.id ? { ...item, movementReply: undefined } : item))
+              startMovement({ destination, fromKey: location.key, label: `${place.name} 상세 화면`, turnId: turn.id, candidate: true })
+            }
+          }}>
+          {place.name}<small>{place.address} · #{place.id}</small>
+        </Button>)}
+      </PlaceChoices>}
+    </MessageBubble>] : []),
+    ...(turn.movementReply ? [<MessageBubble key={`movement-${turn.id}`} $sender="assistant">
+      <AssistantReplyText text={turn.movementReply} />
     </MessageBubble>] : []),
   ])
   if (visiblePending) {
@@ -195,28 +288,28 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
           <MoreButton ref={moreButton} type="button" aria-label="채팅 옵션" aria-controls={optionsId}
             aria-expanded={optionsOpen} onClick={() => setOptionsOpen(open => !open)}><AssistantIcon name="more" /></MoreButton>
           <OptionsPanel id={optionsId} hidden={!optionsOpen}>
-            <NewChatButton ref={newChatButton} type="button" onClick={startNewChat}><AssistantIcon name="new-chat" />새 채팅</NewChatButton>
+            <NewChatButton ref={newChatButton} type="button" disabled={moving} onClick={startNewChat}><AssistantIcon name="new-chat" />새 채팅</NewChatButton>
           </OptionsPanel>
         </ChatOptions>
       </Header>
       <Transcript ref={transcript} role="log" aria-label="핑덤 AI 대화">
         {!history.length && <StarterSuggestions role="group" aria-label="추천 질문">
-          {examples[role].map(example => <Button type="button" key={example} disabled={Boolean(pendingText)}
+          {examples[role].map(example => <Button type="button" key={example} disabled={Boolean(pendingText || moving)}
             onClick={() => { void submit(example, 'suggestion') }}>{example}</Button>)}
         </StarterSuggestions>}
         {messages}
-        {visiblePending && <Pending role="status"><TypingDots aria-hidden="true"><span /><span /><span /></TypingDots>답변을 준비하고 있어요.</Pending>}
+        {(moving || visiblePending) && <Pending role="status"><TypingDots aria-hidden="true"><span /><span /><span /></TypingDots>{moving ? '이동 중' : '답변을 준비하고 있어요.'}</Pending>}
         {error && <ErrorText role="alert">{error}</ErrorText>}
       </Transcript>
       <Form onSubmit={event => { event.preventDefault(); void submit(draft) }}>
         <InputLabel htmlFor={inputId}>질문</InputLabel>
         <Composer>
           <textarea ref={textarea} id={inputId} aria-describedby={hintId} maxLength={CHAT_INPUT_LIMIT} rows={1}
-            value={draft} onChange={event => setDraft(event.target.value)} readOnly={Boolean(pendingText)}
+            value={draft} onChange={event => setDraft(event.target.value)} readOnly={Boolean(pendingText || moving)}
             onKeyDown={event => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
               event.preventDefault()
-              if (!pendingText && draft.trim()) event.currentTarget.form?.requestSubmit()
+              if (!pendingText && !moving && draft.trim()) event.currentTarget.form?.requestSubmit()
             }}
             placeholder="업무에 대해 물어보세요" />
           {pendingText
@@ -225,7 +318,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
               cancel()
               textarea.current?.focus()
             }}><AssistantIcon name="stop" /></SendButton>
-            : <SendButton key="send" type="submit" aria-label="보내기" title="보내기" disabled={!draft.trim()}><AssistantIcon name="send" /></SendButton>}
+            : <SendButton key="send" type="submit" aria-label="보내기" title="보내기" disabled={moving || !draft.trim()}><AssistantIcon name="send" /></SendButton>}
         </Composer>
         <Hints id={hintId}>질문과 조회에 필요한 일부 정보가 AI로 전송됩니다. 개인정보는 입력하지 마세요.</Hints>
       </Form>

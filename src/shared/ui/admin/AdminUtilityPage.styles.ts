@@ -6,7 +6,7 @@ import { workspaceButton, workspacePageInset, workspaceSpacing } from '../worksp
 const neutral = adminColors
 
 const filterControlHover = css`
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled):not([aria-disabled='true']) {
     background: ${neutral.surface};
     color: ${neutral.primaryForeground};
     box-shadow: inset 0 0 0 1px ${neutral.primary};
@@ -560,6 +560,12 @@ export const SearchInput = styled.input`
 
 export const PrimaryButton = styled.button`
   ${workspaceButton('primary')}
+
+  ${FilterActions} & {
+    @media (hover: hover) {
+      ${filterControlHover}
+    }
+  }
 `
 
 export const SecondaryButton = styled.button`

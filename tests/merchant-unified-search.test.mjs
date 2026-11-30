@@ -7,7 +7,7 @@ import { CanceledError } from 'axios'
 const dom = new JSDOM('', { url: 'http://localhost/' })
 for (const key of ['window', 'document', 'localStorage', 'sessionStorage']) globalThis[key] = dom.window[key]
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
-const api = await server.ssrLoadModule('/src/api/merchantUnifiedPlaceSearchApi.ts')
+const api = await server.ssrLoadModule('/src/features/merchant/locationSearch/api/merchantUnifiedPlaceSearchApi.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 after(async () => { await server.close(); dom.window.close() })
 const place = { name: '합성 카페24', roadAddress: '서울 합성로 10', jibunAddress: '서울 합성동 20', latitude: 37.5, longitude: 127 }

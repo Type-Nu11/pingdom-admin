@@ -1,5 +1,5 @@
 {
-  "src/components/merchant/MerchantWorkspace.styles.ts": {
+  "src/features/merchant/common/components/MerchantWorkspace.styles.ts": {
     "HeaderActions": "83d62991600c6bf43413c43eaf6d67ac10546512f97c3dfd4c85b8afdea64c6e",
     "HeaderButton": "aba69390357d4e76b97b11d3c5eeb441a1f23b0f42a4211910e38490d9cb80af",
     "Workspace": "42731e59bd9b018b593fb54382f581239e5472361cc5564454545bdefd4c9053",
@@ -32,7 +32,7 @@
     "FormActions": "4f8f2833303ce58c426ca2217045dea5f79dd4c7d54249a71614980663b92207",
     "ActionButton": "72b689a56e9d02a2d4e9b9f537e78e36539982ffb81167613b7cf44487f371b7"
   },
-  "src/components/merchant/MerchantSurface.styles.ts": {
+  "src/features/merchant/common/components/MerchantSurface.styles.ts": {
     "shimmer": "4a18979093dfbaa74ea9a4f5c922d07ba381c2d828723d7d6e3023c7d55510d0",
     "Page": "5f5571f4ca0ab71e4a2aa17ff6cbf7ba6691a77580f9460eb64757b401ede25d",
     "Header": "399248c6c1da7af9833dbd6c620ca72a7803ecb15aeb94026ab2bc45af2f29bd",

@@ -15,8 +15,8 @@ const vite = await createServer({ server: { middlewareMode: true, ws: false }, a
 const { AuthContext } = await vite.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { AdminNotificationContext } = await vite.ssrLoadModule('/src/app/providers/AdminNotificationContext.ts')
 const { default: client } = await vite.ssrLoadModule('/src/api/customAxios.ts')
-const { useAdminTrustScore } = await vite.ssrLoadModule('/src/hooks/useAdminTrustScore.ts')
-const { default: Page } = await vite.ssrLoadModule('/src/pages/trustScore/TrustScorePage.tsx')
+const { useAdminTrustScore } = await vite.ssrLoadModule('/src/features/admin/trustScore/hooks/useAdminTrustScore.ts')
+const { default: Page } = await vite.ssrLoadModule('/src/features/admin/trustScore/pages/TrustScorePage.tsx')
 const { clearStoredAuth } = await vite.ssrLoadModule('/src/utils/authStorage.ts')
 const notifications = { notifications: [], unreadCount: 0, pendingWorkItems: [], pendingWorkEntries: [], pendingWorkCount: 0, status: 'success', pendingWorkStatus: 'success' }
 const response = (config, data) => ({ config, data, status: 200, statusText: 'OK', headers: {} })

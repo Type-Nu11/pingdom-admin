@@ -12,10 +12,10 @@ const { MemoryRouter } = await import('react-router-dom')
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', ssr: { noExternal: ['styled-components'] } })
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { useMerchantReservationOperations } = await server.ssrLoadModule('/src/hooks/useMerchantReservationOperations.ts')
-const { default: Page } = await server.ssrLoadModule('/src/pages/merchantReservationOperations/MerchantReservationOperationsPage.tsx')
+const { useMerchantReservationOperations } = await server.ssrLoadModule('/src/features/merchant/reservationOperations/hooks/useMerchantReservationOperations.ts')
+const { default: Page } = await server.ssrLoadModule('/src/features/merchant/reservationOperations/pages/MerchantReservationOperationsPage.tsx')
 const { reservationConditionTime, reservationCancellationRestriction, reservationCancellationDeadlineNotice } = await server.ssrLoadModule('/src/utils/reservationConditions.ts')
-const { ReservationConditions } = await server.ssrLoadModule('/src/components/merchant/ReservationConditions.tsx')
+const { ReservationConditions } = await server.ssrLoadModule('/src/features/merchant/common/components/ReservationConditions.tsx')
 const conditions = {
   placeId: 1, placeName: '수락 당시 매장', availabilityId: 2,
   quantity: 2, timezone: 'Asia/Seoul', startsAt: '2099-10-01T00:00:00Z', endsAt: '2099-10-01T01:00:00Z',

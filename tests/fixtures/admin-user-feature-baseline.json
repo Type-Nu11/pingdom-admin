@@ -129,7 +129,7 @@
         },
         {
           "clause": "* as U",
-          "target": "src/pages/adminUtility/AdminUtilityPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminUtilityPage.styles.ts"
         }
       ]
     },
@@ -162,7 +162,7 @@
         },
         {
           "clause": "* as U",
-          "target": "src/pages/adminUtility/AdminUtilityPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminUtilityPage.styles.ts"
         }
       ]
     },
@@ -239,7 +239,7 @@
         },
         {
           "clause": "* as U",
-          "target": "src/pages/adminUtility/AdminUtilityPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminUtilityPage.styles.ts"
         },
         {
           "clause": "* as S",
@@ -268,7 +268,7 @@
         },
         {
           "clause": "* as U",
-          "target": "src/pages/adminUtility/AdminUtilityPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminUtilityPage.styles.ts"
         }
       ]
     },

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthContext } from '../../src/app/providers/AuthContext'
 import { MerchantPlaceProvider } from '../../src/app/providers/MerchantPlaceProvider'
-import MerchantOfferPage from '../../src/pages/merchantOffer/MerchantOfferPage'
+import MerchantOfferPage from '../../src/features/merchant/offer/pages/MerchantOfferPage'
 import { GlobalStyle } from '../../src/styles/globalStyle'
 import client from '../../src/api/customAxios'
 const offers = Array.from({ length: 65 }, (_, i) => ({ id: i + 1, placeId: i < 45 ? 1 : 2, status: 'DRAFT', title: `합성 혜택 ${i + 1}`, description: '합성 설명', benefitDescription: '합성 할인 혜택', startsAt: '2026-10-01T09:00:00', endsAt: '2026-10-31T18:00:00', eligibilityPolicy: 'PUBLIC', inventoryPolicy: 'UNLIMITED', expiryPolicy: 'OFFER_END', couponValidityDays: 7 }))

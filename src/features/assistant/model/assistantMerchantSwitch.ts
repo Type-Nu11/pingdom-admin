@@ -1,4 +1,4 @@
-import { getMerchantOwnerProfile, getMerchantPlaceDetail } from '../../../api/merchantStoreApi'
+import { getMerchantOwnerProfile, getMerchantPlaceDetail } from '../../merchant/store/api/merchantStoreApi'
 import type { PlaceChoice } from './chatProtocol'
 
 const placeNoun = /^(?:내\s*)?(?:가게|매장|지점)(?:을|를)\s*/u

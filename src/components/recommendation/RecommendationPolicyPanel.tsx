@@ -1,7 +1,7 @@
 import { MaterialIcon } from '../../shared/ui/MaterialIcon'
 import { useState } from 'react'
-import { useAdminRecommendationPolicy } from '../../hooks/useAdminRecommendationPolicy'
-import type { AdminRecommendationTrafficPolicyUpdateItem } from '../../types/adminRecommendationPolicy.types'
+import { useAdminRecommendationPolicy } from '../../features/admin/recommendationMetrics/hooks/useAdminRecommendationPolicy'
+import type { AdminRecommendationTrafficPolicyUpdateItem } from '../../features/admin/recommendationMetrics/types/adminRecommendationPolicy.types'
 import * as Shared from '../../features/admin/placeMerge/pages/PlaceMergePage.styles'
 import * as S from '../../features/admin/placeVerification/pages/PlaceVerificationPage.styles'
 

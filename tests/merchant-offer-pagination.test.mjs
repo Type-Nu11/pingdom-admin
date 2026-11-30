@@ -10,9 +10,9 @@ const { createRoot } = await import('react-dom/client')
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceProvider } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceProvider.tsx')
-const { useMerchantOffers } = await server.ssrLoadModule('/src/hooks/useMerchantOffers.ts')
+const { useMerchantOffers } = await server.ssrLoadModule('/src/features/merchant/offer/hooks/useMerchantOffers.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { getMerchantOffers, getMerchantOwnerProfile } = await server.ssrLoadModule('/src/api/merchantStoreApi.ts')
+const { getMerchantOffers, getMerchantOwnerProfile } = await server.ssrLoadModule('/src/features/merchant/store/api/merchantStoreApi.ts')
 let root, hook, calls, pending, handler, profile
 const auth = { clearAuth() {} }
 const item = (id, placeId = 1, status = 'DRAFT') => ({ id, placeId, status, title: `Offer ${id}` })

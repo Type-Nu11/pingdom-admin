@@ -9,8 +9,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createElement: h, act, useState } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', ssr: { noExternal: ['styled-components'] } })
-const { MerchantPlaceAutocomplete } = await server.ssrLoadModule('/src/pages/merchantPlaceRegistration/MerchantPlaceAutocomplete.tsx')
-const { useMerchantUnifiedPlaceSearch } = await server.ssrLoadModule('/src/hooks/useMerchantUnifiedPlaceSearch.ts')
+const { MerchantPlaceAutocomplete } = await server.ssrLoadModule('/src/features/merchant/placeRegistration/components/MerchantPlaceAutocomplete.tsx')
+const { useMerchantUnifiedPlaceSearch } = await server.ssrLoadModule('/src/features/merchant/locationSearch/hooks/useMerchantUnifiedPlaceSearch.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 const { adminColors } = await server.ssrLoadModule('/src/styles/theme.ts')
 let root, changes, selected, searches, cancellations, search, disabled, liveSearch, liveState

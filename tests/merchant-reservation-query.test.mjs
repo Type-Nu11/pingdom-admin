@@ -13,10 +13,10 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceContext } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceContext.ts')
 const { UnsavedChangesProvider } = await server.ssrLoadModule('/src/components/common/UnsavedChangesProvider.tsx')
-const { useMerchantReservationSetup } = await server.ssrLoadModule('/src/hooks/useMerchantReservationSetup.ts')
-const { default: Page } = await server.ssrLoadModule('/src/pages/merchantReservationSetup/MerchantReservationSetupPage.tsx')
+const { useMerchantReservationSetup } = await server.ssrLoadModule('/src/features/merchant/reservationSetup/hooks/useMerchantReservationSetup.ts')
+const { default: Page } = await server.ssrLoadModule('/src/features/merchant/reservationSetup/pages/MerchantReservationSetupPage.tsx')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const api = await server.ssrLoadModule('/src/api/merchantStoreApi.ts')
+const api = await server.ssrLoadModule('/src/features/merchant/store/api/merchantStoreApi.ts')
 const { clearStoredAuth } = await server.ssrLoadModule('/src/utils/authStorage.ts')
 let root, router, hook, adapter, clears
 const item = { id: 1, placeId: 1, startsAt: '2030-10-01T10:00:00', endsAt: '2030-10-01T11:00:00', totalCapacity: 5, remainingCapacity: 5, status: 'ACTIVE', conditionsVersion: 0, reservationTerms: null }

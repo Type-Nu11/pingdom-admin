@@ -14,7 +14,7 @@ const { createMemoryRouter, RouterProvider, Outlet } = await import('react-route
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', ssr: { noExternal: ['styled-components'] } })
 const { UnsavedChangesProvider } = await server.ssrLoadModule('/src/components/common/UnsavedChangesProvider.tsx')
 const { useUnsavedChanges } = await server.ssrLoadModule('/src/hooks/useUnsavedChanges.ts')
-const dashboard = await server.ssrLoadModule('/src/pages/dashboard/DashboardPage.styles.ts')
+const dashboard = await server.ssrLoadModule('/src/features/admin/dashboard/pages/DashboardPage.styles.ts')
 const shell = await server.ssrLoadModule('/src/app/layouts/AdminShell.styles.ts')
 const merchant = await server.ssrLoadModule('/src/app/router/MerchantLayout.styles.ts')
 let root, router, setDraft

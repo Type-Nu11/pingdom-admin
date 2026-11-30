@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import ts from 'typescript'
-import { buildRegistrationOperatingDays } from '../src/utils/merchantRegistrationSchedule.ts'
+import { buildRegistrationOperatingDays } from '../src/features/merchant/placeRegistration/model/merchantRegistrationSchedule.ts'
 
-const source = await readFile(new URL('../src/pages/merchantPlaceRegistration/MerchantPlaceRegistrationPage.tsx', import.meta.url), 'utf8')
+const source = await readFile(new URL('../src/features/merchant/placeRegistration/pages/MerchantPlaceRegistrationPage.tsx', import.meta.url), 'utf8')
 const ast = ts.createSourceFile('Registration.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 // Execute the actual form handlers without mounting the unrelated map SDK.
 function declaration(name) {

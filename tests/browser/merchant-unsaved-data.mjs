@@ -1,9 +1,9 @@
 // In-memory data only. Unknown reads/writes fail instead of reaching a server.
 export const merchantUnsavedPages = {
-  availability: 'merchantReservationSetup/MerchantReservationSetupPage',
-  notices: 'merchantOperatingNotice/MerchantOperatingNoticePage',
-  operations: 'merchantPlaceOperations/MerchantPlaceOperationsPage',
-  response: 'merchantPlaceReverification/MerchantPlaceReverificationPage',
+  availability: 'reservationSetup/pages/MerchantReservationSetupPage',
+  notices: 'operatingNotice/pages/MerchantOperatingNoticePage',
+  operations: 'placeOperations/pages/MerchantPlaceOperationsPage',
+  response: 'placeReverification/pages/MerchantPlaceReverificationPage',
 }
 export function createMerchantUnsavedData() {
   let availabilities = [1, 2].map(id => ({ id, placeId: 1, startsAt: `2030-01-0${id}T10:00:00`, endsAt: `2030-01-0${id}T11:00:00`, totalCapacity: 5, remainingCapacity: 5, status: 'ACTIVE', conditionsVersion: 0, reservationTerms: null }))

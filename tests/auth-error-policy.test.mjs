@@ -16,8 +16,8 @@ const { shouldClearAuth } = await server.ssrLoadModule('/src/api/authError.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 const storage = await server.ssrLoadModule('/src/utils/authStorage.ts')
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
-const { useAdminScouts } = await server.ssrLoadModule('/src/hooks/useAdminScouts.ts')
-const { useMerchantOnboarding } = await server.ssrLoadModule('/src/hooks/useMerchantOnboarding.ts')
+const { useAdminScouts } = await server.ssrLoadModule('/src/features/admin/scout/hooks/useAdminScouts.ts')
+const { useMerchantOnboarding } = await server.ssrLoadModule('/src/features/merchant/onboarding/hooks/useMerchantOnboarding.ts')
 const { AdminNotificationProvider } = await server.ssrLoadModule('/src/app/providers/AdminNotificationProvider.tsx')
 const originalAdapter = axios.defaults.adapter
 let root, clears

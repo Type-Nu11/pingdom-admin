@@ -12,9 +12,9 @@ const { createRoot } = await import('react-dom/client')
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', ssr: { noExternal: ['styled-components'] } })
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceProvider } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceProvider.tsx')
-const { useMerchantPlaceIdentity } = await server.ssrLoadModule('/src/hooks/useMerchantPlaceIdentity.ts')
-const { useMerchantStore } = await server.ssrLoadModule('/src/hooks/useMerchantStore.ts')
-const { getMerchantPlaceDetail } = await server.ssrLoadModule('/src/api/merchantStoreApi.ts')
+const { useMerchantPlaceIdentity } = await server.ssrLoadModule('/src/features/merchant/store/hooks/useMerchantPlaceIdentity.ts')
+const { useMerchantStore } = await server.ssrLoadModule('/src/features/merchant/store/hooks/useMerchantStore.ts')
+const { getMerchantPlaceDetail } = await server.ssrLoadModule('/src/features/merchant/store/api/merchantStoreApi.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
 let root, identity, store, handler, calls, cleared, ids
 const auth = { user: { id: 1, username: 'synthetic' }, clearAuth() { cleared++ } }

@@ -28,14 +28,14 @@ function files(path) {
 }
 test('common merchant modules and consumers never depend on external page-owned style files', () => {
   const ownPages = new Map([
-    ['MerchantCampaignPage.styles', 'src/pages/merchantCampaign/MerchantCampaignPage.tsx'],
-    ['MerchantStorePage.styles', 'src/pages/merchantStore/MerchantStorePage.tsx'],
+    ['MerchantCampaignPage.styles', 'src/features/merchant/campaign/pages/MerchantCampaignPage.tsx'],
+    ['MerchantStorePage.styles', 'src/features/merchant/store/pages/MerchantStorePage.tsx'],
   ])
   for (const path of files('src').filter(path => /\.(ts|tsx)$/.test(path))) {
     for (const node of parse(path).statements.filter(ts.isImportDeclaration)) {
       const imported = node.moduleSpecifier.text
       for (const [style, ownPage] of ownPages) if (imported.includes(style)) assert.equal(path, ownPage, `${path} depends on ${style}`)
-      if (path.startsWith('src/components/merchant/')) assert.ok(!/pages\/(merchantStore|merchantCampaign)\//.test(imported), path)
+      if (path.startsWith('src/features/merchant/common/')) assert.ok(!/(?:^|\/)pages\//.test(imported), path)
     }
   }
 })
@@ -67,8 +67,8 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 after(async () => server.close())
 test('page compatibility exports point to the same shared components, not duplicated styles', async () => {
   for (const [sharedPath, pagePath] of [
-    ['/src/components/merchant/MerchantWorkspace.styles.ts', '/src/pages/merchantCampaign/MerchantCampaignPage.styles.ts'],
-    ['/src/components/merchant/MerchantSurface.styles.ts', '/src/pages/merchantStore/MerchantStorePage.styles.ts'],
+    ['/src/features/merchant/common/components/MerchantWorkspace.styles.ts', '/src/features/merchant/campaign/pages/MerchantCampaignPage.styles.ts'],
+    ['/src/features/merchant/common/components/MerchantSurface.styles.ts', '/src/features/merchant/store/pages/MerchantStorePage.styles.ts'],
   ]) {
     const common = await server.ssrLoadModule(sharedPath), page = await server.ssrLoadModule(pagePath)
     for (const [name, component] of Object.entries(common)) assert.equal(page[name], component, name)

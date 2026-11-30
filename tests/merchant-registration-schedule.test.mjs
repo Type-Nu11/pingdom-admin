@@ -3,7 +3,7 @@ import { after, test } from 'node:test'
 import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
-const { parseRegistrationSchedule, buildRegistrationOperatingDays } = await server.ssrLoadModule('/src/utils/merchantRegistrationSchedule.ts')
+const { parseRegistrationSchedule, buildRegistrationOperatingDays } = await server.ssrLoadModule('/src/features/merchant/placeRegistration/model/merchantRegistrationSchedule.ts')
 after(() => server.close())
 
 test('editing an existing schedule retains multiple breaks and their time precision', () => {

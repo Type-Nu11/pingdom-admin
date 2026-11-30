@@ -1,5 +1,5 @@
 import { getAdminPendingCounts } from '../../../api/adminPendingWorkApi'
-import { getMerchantCampaigns, getMerchantOffers, getMerchantOperatingNotices, getMerchantPlaceOperating, getMerchantPlaceReviews } from '../../../api/merchantStoreApi'
+import { getMerchantCampaigns, getMerchantOffers, getMerchantOperatingNotices, getMerchantPlaceOperating, getMerchantPlaceReviews } from '../../merchant/store/api/merchantStoreApi'
 import type { ChatFact, ToolDefinition, ToolOutcome } from './chatProtocol'
 
 const queues = {

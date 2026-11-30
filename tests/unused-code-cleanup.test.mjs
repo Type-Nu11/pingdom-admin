@@ -12,8 +12,8 @@ test('unused placeholders and superseded API wrappers do not return', () => {
   assert.equal(existsSync('src/components/common/DashboardPlaceholderCard.tsx'), false)
   for (const [file, names] of [
     ['src/api/authApi.ts', ['refreshToken']],
-    ['src/api/merchantOnboardingApi.ts', ['createMerchantOwnerApplicationProfile', 'updateMerchantOwnerApplicationProfile']],
-    ['src/api/merchantPlaceApplicationApi.ts', ['getMerchantPlaceApplicationAttachments']],
+    ['src/features/merchant/onboarding/api/merchantOnboardingApi.ts', ['createMerchantOwnerApplicationProfile', 'updateMerchantOwnerApplicationProfile']],
+    ['src/features/merchant/placeApplication/api/merchantPlaceApplicationApi.ts', ['getMerchantPlaceApplicationAttachments']],
     ['src/utils/placeCategory.ts', ['getPlaceCategoryIconName', 'PLACE_CATEGORY_ACCENT_COLOR']],
   ]) {
     const source = readFileSync(file, 'utf8')

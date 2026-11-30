@@ -4,7 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AuthContext } from '../../src/app/providers/AuthContext'
 import { UnsavedChangesProvider } from '../../src/components/common/UnsavedChangesProvider'
 import { GlobalStyle } from '../../src/styles/globalStyle'
-import Page from '../../src/pages/merchantCampaign/MerchantCampaignPage'
+import Page from '../../src/features/merchant/campaign/pages/MerchantCampaignPage'
 import client from '../../src/api/customAxios'
 import { observeFixtureAdapter } from '../helpers/fixture-adapter.mjs'
 

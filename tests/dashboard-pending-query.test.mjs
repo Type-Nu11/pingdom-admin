@@ -11,7 +11,7 @@ const { createRoot } = await import('react-dom/client')
 const server = await createServer({server:{middlewareMode:true,ws:false},appType:'custom'})
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { useAdminDashboard } = await server.ssrLoadModule('/src/hooks/useAdminDashboard.ts')
+const { useAdminDashboard } = await server.ssrLoadModule('/src/features/admin/dashboard/hooks/useAdminDashboard.ts')
 const { AdminNotificationProvider } = await server.ssrLoadModule('/src/app/providers/AdminNotificationProvider.tsx')
 const { useAdminNotificationContext } = await server.ssrLoadModule('/src/app/providers/AdminNotificationContext.ts')
 let root, state, dashboard, requests, clears

@@ -12,7 +12,7 @@ const server = await createServer({ server: { middlewareMode: true, ws: false },
 const { AuthContext } = await server.ssrLoadModule('/src/app/providers/AuthContext.ts')
 const { MerchantPlaceContext } = await server.ssrLoadModule('/src/app/providers/MerchantPlaceContext.ts')
 const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
-const { useMerchantOffers } = await server.ssrLoadModule('/src/hooks/useMerchantOffers.ts')
+const { useMerchantOffers } = await server.ssrLoadModule('/src/features/merchant/offer/hooks/useMerchantOffers.ts')
 const response = (config, data) => ({ config, data, status: 200, statusText: 'OK', headers: {} })
 let root, state, pending, selectedPlace
 const auth = { clearAuth() {} }

@@ -23,7 +23,7 @@ import { UnsavedChangesProvider } from '../../components/common/UnsavedChangesPr
 const LoginPage = lazy(() => import('../../pages/login/LoginPage'))
 const CommunityContentPage = lazy(() => import('../../features/admin/community/pages/CommunityContentPage'))
 const CommunityReportsPage = lazy(() => import('../../features/admin/community/pages/CommunityReportsPage'))
-const DashboardPage = lazy(() => import('../../pages/dashboard/DashboardPage'))
+const DashboardPage = lazy(() => import('../../features/admin/dashboard/pages/DashboardPage'))
 const NotFoundPage = lazy(() => import('../../pages/notFound/NotFoundPage'))
 const PlaceManagePage = lazy(() => import('../../features/admin/places/pages/PlaceManagePage'))
 const PlaceMergePage = lazy(() => import('../../features/admin/placeMerge/pages/PlaceMergePage'))
@@ -35,19 +35,19 @@ const PlaceVerificationPage = lazy(
 )
 const UserBanPage = lazy(() => import('../../features/admin/userBans/pages/UserBanPage'))
 const RecommendationMetricsPage = lazy(
-  () => import('../../pages/recommendationMetrics/RecommendationMetricsPage'),
+  () => import('../../features/admin/recommendationMetrics/pages/RecommendationMetricsPage'),
 )
 const MerchantOwnerPage = lazy(() => import('../../features/admin/merchantOwners/pages/MerchantOwnerPage'))
 const AdminReservationReviewPage = lazy(
   () => import('../../features/admin/reservations/pages/AdminReservationReviewPage'),
 )
-const TrustScorePage = lazy(() => import('../../pages/trustScore/TrustScorePage'))
+const TrustScorePage = lazy(() => import('../../features/admin/trustScore/pages/TrustScorePage'))
 const VisitorVerificationPage = lazy(
   () => import('../../features/admin/visitorVerification/pages/VisitorVerificationPage'),
 )
-const ScoutPage = lazy(() => import('../../pages/scout/ScoutPage'))
+const ScoutPage = lazy(() => import('../../features/admin/scout/pages/ScoutPage'))
 const VerifiedBoostProductPage = lazy(
-  () => import('../../pages/verifiedBoostProduct/VerifiedBoostProductPage'),
+  () => import('../../features/admin/verifiedBoostProduct/pages/VerifiedBoostProductPage'),
 )
 const UserRolePage = lazy(() => import('../../features/admin/userRoles/pages/UserRolePage'))
 const MerchantPlaceApplicationReviewPage = lazy(
@@ -63,48 +63,48 @@ const NotificationOperationsPage = lazy(
 const OperationHistoryPage = lazy(
   () => import('../../features/admin/operationHistory/pages/OperationHistoryPage'),
 )
-const MerchantStorePage = lazy(() => import('../../pages/merchantStore/MerchantStorePage'))
+const MerchantStorePage = lazy(() => import('../../features/merchant/store/pages/MerchantStorePage'))
 const MerchantOnboardingPage = lazy(
-  () => import('../../pages/merchantOnboarding/MerchantOnboardingPage'),
+  () => import('../../features/merchant/onboarding/pages/MerchantOnboardingPage'),
 )
 const MerchantPlaceApplicationPage = lazy(
-  () => import('../../pages/merchantPlaceApplication/MerchantPlaceApplicationPage'),
+  () => import('../../features/merchant/placeApplication/pages/MerchantPlaceApplicationPage'),
 )
 const MerchantPlaceRegistrationPage = lazy(
-  () => import('../../pages/merchantPlaceRegistration/MerchantPlaceRegistrationPage'),
+  () => import('../../features/merchant/placeRegistration/pages/MerchantPlaceRegistrationPage'),
 )
 const MerchantCampaignPage = lazy(
-  () => import('../../pages/merchantCampaign/MerchantCampaignPage'),
+  () => import('../../features/merchant/campaign/pages/MerchantCampaignPage'),
 )
 const MerchantOperatingNoticePage = lazy(
-  () => import('../../pages/merchantOperatingNotice/MerchantOperatingNoticePage'),
+  () => import('../../features/merchant/operatingNotice/pages/MerchantOperatingNoticePage'),
 )
 const MerchantOfferPage = lazy(
-  () => import('../../pages/merchantOffer/MerchantOfferPage'),
+  () => import('../../features/merchant/offer/pages/MerchantOfferPage'),
 )
 const MerchantMenuPage = lazy(
-  () => import('../../pages/merchantMenu/MerchantMenuPage'),
+  () => import('../../features/merchant/menu/pages/MerchantMenuPage'),
 )
 const MerchantReservationSetupPage = lazy(
-  () => import('../../pages/merchantReservationSetup/MerchantReservationSetupPage'),
+  () => import('../../features/merchant/reservationSetup/pages/MerchantReservationSetupPage'),
 )
 const MerchantReservationOperationsPage = lazy(
-  () => import('../../pages/merchantReservationOperations/MerchantReservationOperationsPage'),
+  () => import('../../features/merchant/reservationOperations/pages/MerchantReservationOperationsPage'),
 )
 const MerchantPaymentsPage = lazy(
-  () => import('../../pages/merchantPayments/MerchantPaymentsPage'),
+  () => import('../../features/merchant/payments/pages/MerchantPaymentsPage'),
 )
 const MerchantPlaceReverificationPage = lazy(
-  () => import('../../pages/merchantPlaceReverification/MerchantPlaceReverificationPage'),
+  () => import('../../features/merchant/placeReverification/pages/MerchantPlaceReverificationPage'),
 )
 const MerchantPlaceOperationsPage = lazy(
-  () => import('../../pages/merchantPlaceOperations/MerchantPlaceOperationsPage'),
+  () => import('../../features/merchant/placeOperations/pages/MerchantPlaceOperationsPage'),
 )
 const MerchantPlaceReviewPage = lazy(
-  () => import('../../pages/merchantPlaceReview/MerchantPlaceReviewPage'),
+  () => import('../../features/merchant/placeReview/pages/MerchantPlaceReviewPage'),
 )
 const MerchantVerifiedBoostPage = lazy(
-  () => import('../../pages/merchantVerifiedBoost/MerchantVerifiedBoostPage'),
+  () => import('../../features/merchant/verifiedBoost/pages/MerchantVerifiedBoostPage'),
 )
 const PlaceEventPage = lazy(() => import('../../features/admin/placeEvents/pages/PlaceEventPage'))
 const DataQualityPage = lazy(() => import('../../features/admin/dataQuality/pages/DataQualityPage'))

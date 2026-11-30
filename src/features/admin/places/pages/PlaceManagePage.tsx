@@ -26,6 +26,7 @@ import type {
 import { isValidMapCoordinate } from '../../../../components/map/map.types'
 import { useAdminPlaceOperatingNotices, type AdminPlaceNoticeAction } from '../hooks/useAdminPlaceOperatingNotices'
 import { useAdminPlaces } from '../hooks/useAdminPlaces'
+import { DISCOVERY_STATUS_LABELS, OPERATING_STATUS_LABELS } from '../model/placeStatusLabels'
 import { useAuth } from '../../../../hooks/useAuth'
 import { getPlaceCategoryLabel } from '../../../../utils/placeCategory'
 import type {
@@ -141,10 +142,14 @@ function PlaceManagePage() {
   })
   const assistantDetail = useMemo(() => {
     if (!placeDetail || !linkedPlaceId || Number(linkedPlaceId) !== placeDetail.id || isDetailLoading || detailErrorMessage) return null
-    return { role: 'ADMIN' as const, facts: [
+    const operating = placeDetail.operatingStatus
+    const discovery = placeDetail.discoveryStatus
+    return { role: 'ADMIN' as const, placeId: placeDetail.id, facts: [
       { label: '장소 이름', value: placeDetail.name },
       { label: '주소', value: placeDetail.address || '주소 정보 없음' },
       { label: '카테고리', value: getPlaceCategoryLabel(placeDetail) },
+      ...(operating && Object.hasOwn(OPERATING_STATUS_LABELS, operating) ? [{ label: '운영 상태', value: OPERATING_STATUS_LABELS[operating] }] : []),
+      ...(discovery && Object.hasOwn(DISCOVERY_STATUS_LABELS, discovery) ? [{ label: '탐색 상태', value: DISCOVERY_STATUS_LABELS[discovery] }] : []),
     ] }
   }, [placeDetail, linkedPlaceId, isDetailLoading, detailErrorMessage])
   useAssistantDetail(assistantDetail)

@@ -16,7 +16,14 @@ const placeActions = [
 
 export type AssistantPlaceAction = typeof placeActions[number][0]
 export type AssistantPlaceActionTarget = { action: AssistantPlaceAction; label: string }
-const openRequest = /(?:\s*(?:창|화면|탭|메뉴)(?:을|를|으?로)?)?\s*(?:열어|켜|보여|띄워|이동(?:해)?)(?:\s*(?:주세요|줘요?|줄래))?[.!?]*$/u
+const openRequest = /(?:\s*(?<panel>창|화면|탭|메뉴)(?:을|를|으?로)?)?\s*(?<verb>열어|켜|보여|띄워|이동(?:해)?)(?:\s*(?:주세요|줘요?|줄래))?[.!?]*$/u
+const editAction = /(?:변경|수정|관리|등록|작성|취소|정리|보정)$|^새\s*공지$/u
+const placeStatusQuestion = /^(?:(?:지금|현재(?:\s*열린)?)\s*)?(?:장소(?:의)?\s*)?(운영|탐색|노출)\s*상태(?:가|는|를)?(?:\s*(?:보여|알려|확인해)(?:\s*(?:주세요|줘요?|줄래))?|\s*(?:어때요?|어떤가요?|뭐야|뭐예요))?[.!?]*$/u
+
+export function getCurrentPlaceStatusLabel(question: string) {
+  const match = placeStatusQuestion.exec(question.normalize('NFKC').trim())
+  if (match) return match[1] === '운영' ? '운영 상태' : '탐색 상태'
+}
 
 export function getAssistantPlaceAction(question: string): (AssistantPlaceActionTarget & { query: string }) | undefined {
   const text = question.normalize('NFKC').trim()
@@ -27,8 +34,11 @@ export function getAssistantPlaceAction(question: string): (AssistantPlaceAction
   for (const [action, label, pattern] of placeActions) {
     const match = pattern.exec(target)
     if (!match || match.index + match[0].length !== target.length) continue
+    const { panel, verb } = request.groups ?? {}
+    // Reading a field is not a request to open its editor.
+    if (action !== 'map' && !panel && (verb === '보여' || !editAction.test(match[0]))) return
     // Only an explicit request to open the deletion confirmation, never a deletion request.
-    if (action === 'delete' && !/(?:창|화면)/u.test(request[0])) return
+    if (action === 'delete' && panel !== '창' && panel !== '화면') return
     const prefix = target.slice(0, match.index).trim()
     if (action === 'delete' && !prefix && !/^장소/u.test(match[0]) && !/삭제\s*확인/u.test(match[0])) return
     const query = prefix.replace(/^(?:장소\s*상세(?:\s+|$)|장소\s+(?=#|\d)|현재\s*(?:열린\s*)?장소\s*)/u, '')

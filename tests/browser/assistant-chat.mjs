@@ -537,6 +537,10 @@ try {
     await question.press('Enter')
     const selectedPlace = map.locator('aside').filter({ has: map.getByRole('button', { name: '장소 상세 닫기' }) })
     const locationSuccess = dialog.getByText('합성 장소 1 상세 화면으로 이동했어요.', { exact: true })
+    await question.fill('운영 상태 보여줘')
+    await question.press('Enter')
+    await dialog.getByText('운영 상태를 확인할 장소의 상세 화면을 먼저 열어주세요.', { exact: true }).waitFor()
+    assert.equal(await map.getByRole('dialog', { name: '운영 상태 변경', exact: true }).count(), 0)
     const detailFailure = dialog.getByText('장소 상세를 불러오지 못했어요. 상세 패널에서 다시 시도해주세요.', { exact: true })
     await map.waitForFunction(() => typeof window.qaResolveDetail === 'function')
     await dialog.getByRole('status').filter({ hasText: '장소 상세를 불러오는 중' }).waitFor()
@@ -564,6 +568,17 @@ try {
     ]
     if (width === 1440) openingChecks.push(
       ['탐색 상태 변경 창 열어줘', '탐색 상태 변경', '탐색 상태 변경 닫기'],
+    const requestsBeforeStatus = await map.evaluate(() => window.qaRequests.length)
+    for (const [prompt, reply] of [
+      ['운영 상태 보여줘', '현재 열린 장소의 운영 상태: 운영 중'],
+      ['탐색 상태 보여줘', '현재 열린 장소의 탐색 상태: 탐색 노출'],
+    ]) {
+      await question.fill(prompt)
+      await question.press('Enter')
+      await dialog.getByText(reply, { exact: true }).waitFor()
+      assert.equal(await map.getByRole('dialog', { name: /^(운영|탐색) 상태 변경$/ }).count(), 0)
+    }
+    assert.equal(await map.evaluate(() => window.qaRequests.length), requestsBeforeStatus, 'showing the loaded place status neither calls the model nor fetches again')
       ['영업시간 수정 창 열어줘', '영업시간 수정', '영업시간 수정 닫기'],
       ['운영 공지 관리 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '새 공지'],
       ['공지 수정 탭 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '공지 수정'],

@@ -8,7 +8,7 @@ import { useAssistantPlaceResult, useOpenAssistantPlaceAction } from '../model/A
 import { getAssistantMenu, getAssistantMenus, resolveMenuExplanation } from '../model/assistantMenus'
 import { findMerchantSwitch, getMerchantSwitchQuery, readOwnedMerchantPlaceIds } from '../model/assistantMerchantSwitch'
 import { getNoticeCountScope, isPeriodCountQuestion, readMerchantNoticeCount, unsupportedPeriodReply } from '../model/assistantOperationalReads'
-import { getAssistantPlaceAction, type AssistantPlaceActionTarget } from '../model/assistantPlaceActions'
+import { getAssistantPlaceAction, getCurrentPlaceStatusLabel, type AssistantPlaceActionTarget } from '../model/assistantPlaceActions'
 import { findAssistantPlace } from '../model/assistantPlaces'
 import { executeAssistantTool, getAssistantPrompt, getAssistantTools, type AssistantDetail, type AssistantRole } from '../model/assistantTools'
 import { AssistantReplyText } from './AssistantReplyText'
@@ -320,7 +320,13 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
         if (samePage && result.target) void startStoreSwitch(result.target, id)
         return
       }
-      const localReply = resolveMenuExplanation(role, text, pathname, search)
+      const statusLabel = role === 'ADMIN' ? getCurrentPlaceStatusLabel(text) : undefined
+      const currentPlace = statusLabel && pathname === '/places' && detail?.role === 'ADMIN'
+        && detail.placeId === Number(new URLSearchParams(search).get('placeId')) ? detail : null
+      const status = statusLabel && currentPlace?.facts.find(fact => fact.label === statusLabel)
+      const statusReply = !statusLabel ? undefined : status ? `현재 열린 장소의 ${statusLabel}: ${status.value}`
+        : currentPlace ? `${statusLabel} 정보를 확인할 수 없어요.` : `${statusLabel}를 확인할 장소의 상세 화면을 먼저 열어주세요.`
+      const localReply = statusReply ?? resolveMenuExplanation(role, text, pathname, search)
         ?? (isPeriodCountQuestion(text) ? unsupportedPeriodReply : undefined)
       const noticeScope = role === 'MERCHANT_OWNER' ? getNoticeCountScope(text) : undefined
       let answer: ChatTurn

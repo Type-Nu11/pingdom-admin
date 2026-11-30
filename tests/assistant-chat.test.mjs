@@ -9,7 +9,7 @@ const { getAssistantPrompt, getAssistantTools, executeAssistantTool } = await se
 const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = await server.ssrLoadModule('/src/features/assistant/model/assistantMenus.ts')
 const { getNoticeCountScope, isPeriodCountQuestion } = await server.ssrLoadModule('/src/features/assistant/model/assistantOperationalReads.ts')
 const { getMerchantSwitchQuery } = await server.ssrLoadModule('/src/features/assistant/model/assistantMerchantSwitch.ts')
-const { getAssistantPlaceAction } = await server.ssrLoadModule('/src/features/assistant/model/assistantPlaceActions.ts')
+const { getAssistantPlaceAction, getCurrentPlaceStatusLabel } = await server.ssrLoadModule('/src/features/assistant/model/assistantPlaceActions.ts')
 const { parseReplyMarkdown } = await server.ssrLoadModule('/src/features/assistant/model/replyMarkdown.ts')
 const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
 const { isAiProviderAuthFailure } = await server.ssrLoadModule('/src/api/aiChatPolicy.ts')
@@ -106,6 +106,8 @@ test('recognizes administrator place panels without treating mutations or how-to
   for (const [question, action, query] of [
     ['장소 상세 호텔 인터불고 엑스코의 운영 상태 상태 변경 창 켜줘', 'operating-status', '호텔 인터불고 엑스코'],
     ['운영 상태 변경 창 켜줘', 'operating-status', ''],
+    ['운영 상태 변경 창 보여줘', 'operating-status', ''],
+    ['운영 상태 탭 보여줘', 'operating-status', ''],
     ['장소 #23 영업시간 수정 화면 열어줘', 'operating-schedule', '#23'],
     ['탐색 상태 변경 창 열어줘', 'discovery-status', ''],
     ['운영 공지 관리 열어줘', 'notice-create', ''],
@@ -123,9 +125,19 @@ test('recognizes administrator place panels without treating mutations or how-to
     assert.equal(result?.action, action, question)
     assert.equal(result?.query, query, question)
   }
-  for (const question of ['장소 삭제해줘', '삭제해', '삭제 열어줘', '어떻게 운영 상태 변경 창 열어?', '임시 휴업으로 변경해줘', '장소 삭제 창 열지 마']) {
+  for (const question of [
+    '장소 삭제해줘', '삭제해', '삭제 열어줘', '어떻게 운영 상태 변경 창 열어?', '임시 휴업으로 변경해줘', '장소 삭제 창 열지 마',
+    '운영 상태 보여줘', '운영 상태 변경 보여줘', '영업시간을 보여줘', '합성 장소 1의 탐색 상태 보여줘', '방문객 안내 정보 보여줘', '운영 공지 보여줘',
+  ]) {
     assert.equal(getAssistantPlaceAction(question), undefined, question)
   }
+})
+
+test('recognizes read-only status questions about the current place, not another place or an edit panel', () => {
+  assert.equal(getCurrentPlaceStatusLabel('운영 상태 보여줘'), '운영 상태')
+  assert.equal(getCurrentPlaceStatusLabel('현재 열린 장소의 탐색 상태 알려줘'), '탐색 상태')
+  assert.equal(getCurrentPlaceStatusLabel('합성 장소 2 운영 상태 보여줘'), undefined)
+  assert.equal(getCurrentPlaceStatusLabel('운영 상태 변경 창 보여줘'), undefined)
 })
 
 test('recognizes requested merchant switches without taking over menu navigation or data lookups', () => {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { AuthContext } from '../../src/app/providers/AuthContext'
-import { MerchantPlaceContext } from '../../src/app/providers/MerchantPlaceContext'
+import { MerchantPlaceContext, useMerchantPlaceSelection } from '../../src/app/providers/MerchantPlaceContext'
 import { AdminAssistantWorkspace, MerchantAssistantWorkspace } from '../../src/features/assistant/components/AssistantWorkspace'
 import { useAssistantDetail, useReportAssistantPlaceResult } from '../../src/features/assistant/model/AssistantDetailContext'
 import { UnsavedChangesProvider } from '../../src/components/common/UnsavedChangesProvider'
@@ -93,6 +93,11 @@ client.defaults.adapter = async config => {
       data = { total: 2, page: 1, limit: 1, totalPages: 2, hasNext: true, candidates: [] }
     } else if (config.url === '/merchant-owner/places/7/operating') {
       data = { placeId: 7, operatingStatus: 'OPERATING', currentlyOperating: true }
+    } else if (config.url === '/merchant-owner/me') {
+      data = { status: 'ACTIVE', placeIds: window.chatOwnedPlaceIds ?? [7, 8, 9], contactEmail: 'NOT_FOR_AI' }
+    } else if (/^\/merchant-owner\/places\/[789]$/.test(config.url)) {
+      const id = Number(config.url.split('/').at(-1))
+      data = { id, name: id === 7 ? '핑덤 산격점' : '핑덤 중앙점', address: `합성 주소 ${id}` }
     } else if (config.url === '/merchant-owner/places/7/operating-notices') {
       if (!config.signal || config.params) throw new Error('Incorrect operating notice scope')
       if (window.failNoticeRead) throw new Error('Synthetic operating notice failure')
@@ -108,7 +113,8 @@ client.defaults.adapter = async config => {
       data = { page, totalElements: 3, totalPages: 2, hasNext: page === 1,
         items: page === 1 ? [{ id: 1, placeId: 7 }, { id: 2, placeId: 8 }] : [{ id: 3, placeId: 7 }] }
     } else if (config.url === '/merchant-owner/reservations') {
-      data = { page: 1, limit: 1, totalElements: 4, totalPages: 4, hasNext: true,
+      const totalElements = config.params.placeId === 8 ? 11 : 4
+      data = { page: 1, limit: 1, totalElements, totalPages: totalElements, hasNext: true,
         reservations: [{ id: 101, quantity: 2, status: 'PENDING', bookerName: 'NOT_FOR_AI',
           bookerPhone: '010-1234-5678', requestNote: 'DO_NOT_SHARE' }] }
     } else if (config.url === '/admin/merchant-place-applications') {
@@ -122,15 +128,21 @@ client.defaults.adapter = async config => {
   return { config, data, status: 200, statusText: 'OK', headers: {} }
 }
 
-function CurrentScreen() {
+function CurrentScreen({ selectedPlaceId }) {
   const route = useLocation()
   const [dirty, setDirty] = useState(false)
+  const [initialStore] = useState(selectedPlaceId)
   window.setDirty = setDirty
   useUnsavedChanges(dirty)
   useAssistantDetail(role === 'MERCHANT_OWNER' ? detail : null)
   const placeId = Number(new URLSearchParams(route.search).get('placeId'))
   useReportAssistantPlaceResult(route.key, placeId, route.pathname === '/places' && placeId ? 'ready' : null)
-  return <output aria-label="검증 경로">{route.pathname}{route.search}</output>
+  return <><output aria-label="검증 경로">{route.pathname}{route.search}</output>
+    <output aria-label="화면이 불러온 매장">{initialStore ?? '없음'}</output></>
+}
+function ContextScreen() {
+  const { selectedPlaceId } = useMerchantPlaceSelection()
+  return <CurrentScreen selectedPlaceId={selectedPlaceId} />
 }
 function Fixture() {
   const [selectedPlaceId, setSelectedPlaceId] = useState(scopes[role])
@@ -138,8 +150,8 @@ function Fixture() {
   window.switchStore = (placeId = 8) => setSelectedPlaceId(placeId)
   window.switchAccount = () => setAccountId(2)
   return <AuthContext.Provider value={{ user: { id: accountId, username: 'fixture', role } }}>
-    <MerchantPlaceContext.Provider value={{ selectedPlaceId }}>
-      <UnsavedChangesProvider><Workspace><CurrentScreen /></Workspace></UnsavedChangesProvider>
+    <MerchantPlaceContext.Provider value={{ selectedPlaceId, selectPlace: setSelectedPlaceId }}>
+      <UnsavedChangesProvider><Workspace><ContextScreen /></Workspace></UnsavedChangesProvider>
     </MerchantPlaceContext.Provider>
   </AuthContext.Provider>
 }

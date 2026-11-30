@@ -3,9 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useUnsavedNavigation } from '../../../hooks/useUnsavedChanges'
 import pingdyLogo from '../assets/pingdy.svg'
 import { AssistantTransportError, sendAssistantMessage } from '../api/assistantApi'
-import { CHAT_INPUT_LIMIT, ChatProtocolError, createLocalChatTurn, prepareUserText, runChatTurn, type ChatTurn } from '../model/chatProtocol'
+import { CHAT_INPUT_LIMIT, ChatProtocolError, createLocalChatTurn, prepareUserText, runChatTurn, type ChatTurn, type PlaceChoice } from '../model/chatProtocol'
 import { useAssistantPlaceResult } from '../model/AssistantDetailContext'
-import { getAssistantMenu, resolveMenuExplanation } from '../model/assistantMenus'
+import { getAssistantMenu, getAssistantMenus, resolveMenuExplanation } from '../model/assistantMenus'
+import { findMerchantSwitch, getMerchantSwitchQuery, readOwnedMerchantPlaceIds } from '../model/assistantMerchantSwitch'
 import { getNoticeCountScope, isPeriodCountQuestion, readMerchantNoticeCount, unsupportedPeriodReply } from '../model/assistantOperationalReads'
 import { executeAssistantTool, getAssistantPrompt, getAssistantTools, type AssistantDetail, type AssistantRole } from '../model/assistantTools'
 import { AssistantReplyText } from './AssistantReplyText'
@@ -20,6 +21,7 @@ const examples = {
   MERCHANT_OWNER: ['승인 대기 예약 몇 건이야?', '노출 중인 운영 공지 몇 건이야?', '혜택·쿠폰 화면 열어줘'],
 }
 const placePath = (id: number) => `/places?placeId=${id}`
+const merchantMenuNames = getAssistantMenus('MERCHANT_OWNER').flatMap(menu => [menu.label, ...menu.aliases])
 type NavigationTask = {
   destination: string
   fromKey: string
@@ -29,7 +31,7 @@ type NavigationTask = {
   placeId?: number
   stayOnScreen?: boolean
 }
-type DisplayTurn = ChatTurn & { id: number; movementReply?: string }
+type DisplayTurn = ChatTurn & { id: number; movementReply?: string; storeChoices?: PlaceChoice[] }
 
 function isSameScreen(destination: string, pathname: string, search: string) {
   const [path, query] = destination.split('?')
@@ -72,8 +74,9 @@ function AssistantIcon({ name }: { name: 'close' | 'more' | 'new-chat' | 'send' 
   </svg>
 }
 
-export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
+export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlace, initialNotice }: {
   role: AssistantRole; selectedPlaceId: number | null; readDetail: () => AssistantDetail | null
+  switchPlace?: (place: PlaceChoice) => void; initialNotice?: string
 }) {
   const navigate = useNavigate()
   const requestNavigation = useUnsavedNavigation()
@@ -85,10 +88,13 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   const [pending, setPending] = useState<{ id: number; text: string } | null>(null)
   const pendingText = pending?.text ?? ''
   const [error, setError] = useState('')
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(Boolean(initialNotice))
+  const [switchNotice, setSwitchNotice] = useState(initialNotice)
+  const [switchingStore, setSwitchingStore] = useState(false)
+  const storeSwitch = useRef<AbortController | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [navigationTask, setNavigationTask] = useState<NavigationTask | null>(null)
-  const moving = navigationTask !== null
+  const moving = navigationTask !== null || switchingStore
   const loadingPlaceDetail = navigationTask?.placeId !== undefined
     && isSameScreen(navigationTask.destination, location.pathname, location.search)
   const movement = useRef<NavigationTask | null>(null)
@@ -119,6 +125,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
     inFlight.current?.controller.abort()
     inFlight.current = null
     movement.current = null
+    storeSwitch.current?.abort()
   }, [])
   useLayoutEffect(() => {
     currentLocationKey.current = location.key
@@ -150,7 +157,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
       const path = event.composedPath()
       if (options.current && !path.includes(options.current)) setOptionsOpen(false)
       if (path.includes(widget)) return
-      if (movement.current && path.some(node => node instanceof Element && node.matches('[aria-modal="true"], dialog:modal'))) return
+      if ((movement.current || storeSwitch.current) && path.some(node => node instanceof Element && node.matches('[aria-modal="true"], dialog:modal'))) return
       cancel()
       setIsOpen(false)
     }
@@ -159,6 +166,9 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   }, [isOpen])
 
   function cancel() {
+    storeSwitch.current?.abort()
+    storeSwitch.current = null
+    setSwitchingStore(false)
     const request = inFlight.current
     request?.controller.abort()
     inFlight.current = null
@@ -175,13 +185,48 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   }
 
   function startNewChat() {
-    if (movement.current) return
+    if (movement.current || storeSwitch.current) return
     cancel()
     setOptionsOpen(false)
     setHistory([])
+    setSwitchNotice(undefined)
     setDraft('')
     setError('')
     textarea.current?.focus()
+  }
+
+  async function startStoreSwitch(place: PlaceChoice, turnId: number) {
+    if (!switchPlace || movement.current || storeSwitch.current) return
+    const report = (text: string) => setHistory(turns => turns.map(turn => {
+      if (turn.id !== turnId) return turn
+      if (turn.storeChoices) return { ...turn, movementReply: text }
+      const question = turn.messages[0].content
+      return { ...turn, ...(typeof question === 'string' ? createLocalChatTurn(question, text) : { text }) }
+    }))
+    if (place.id === selectedPlaceId) { report(`이미 ${place.name} 매장을 보고 있어요.`); return }
+    const controller = new AbortController()
+    const fromKey = currentLocationKey.current
+    storeSwitch.current = controller
+    setSwitchingStore(true)
+    const finish = (text: string) => {
+      if (storeSwitch.current !== controller || controller.signal.aborted) return
+      storeSwitch.current = null
+      setSwitchingStore(false)
+      report(text)
+    }
+    try {
+      const ids = await readOwnedMerchantPlaceIds(controller.signal)
+      if (controller.signal.aborted) return
+      if (!ids.includes(place.id)) { finish('현재 계정에 연결된 매장으로만 전환할 수 있어요.'); return }
+      if (currentLocationKey.current !== fromKey) { finish('다른 화면으로 이동해서 매장 전환을 취소했어요.'); return }
+      requestNavigation(() => {
+        if (storeSwitch.current !== controller || controller.signal.aborted) return
+        if (currentLocationKey.current !== fromKey) { finish('다른 화면으로 이동해서 매장 전환을 취소했어요.'); return }
+        switchPlace(place)
+      }, () => finish('매장 전환을 취소했어요.'))
+    } catch {
+      finish('매장 연결 상태를 확인하지 못했어요. 잠시 후 다시 시도해주세요.')
+    }
   }
 
   function startMovement(task: NavigationTask) {
@@ -197,7 +242,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   }
 
   async function submit(value: string, source: 'composer' | 'suggestion' = 'composer') {
-    if (inFlight.current || movement.current) return
+    if (inFlight.current || movement.current || storeSwitch.current) return
     let text: string
     try { text = prepareUserText(value) } catch (error) { setError(errorCopy(error)); return }
     const turn = { controller: new AbortController(), submittedDraft: source === 'composer' ? value : undefined }
@@ -210,6 +255,18 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
     try {
       const { pathname, search } = location
       const signal = turn.controller.signal
+      const storeQuery = role === 'MERCHANT_OWNER' && switchPlace ? getMerchantSwitchQuery(text, merchantMenuNames) : undefined
+      if (storeQuery !== undefined) {
+        const result = await findMerchantSwitch(storeQuery, signal)
+        if (inFlight.current !== turn) return
+        const samePage = currentLocationKey.current === location.key
+        const reply = samePage ? result.text : '다른 화면으로 이동해서 매장 전환을 취소했어요.'
+        setHistory(previous => [...previous.slice(-9), {
+          ...createLocalChatTurn(text, reply || '매장 전환을 요청했어요.'), text: reply, id, storeChoices: samePage ? result.choices : undefined,
+        }])
+        if (samePage && result.target) void startStoreSwitch(result.target, id)
+        return
+      }
       const localReply = resolveMenuExplanation(role, text, pathname, search)
         ?? (isPeriodCountQuestion(text) ? unsupportedPeriodReply : undefined)
       const noticeScope = role === 'MERCHANT_OWNER' ? getNoticeCountScope(text) : undefined
@@ -269,6 +326,12 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
     ...(turn.text ? [<MessageBubble key={`assistant-${turn.id}`} $sender="assistant">
       <AssistantReplyText text={turn.text} />
       {turn.facts.length > 0 && <Facts>{turn.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</Facts>}
+      {turn.storeChoices && <PlaceChoices role="group" aria-label="전환할 매장">
+        {turn.storeChoices.map(store => <Button type="button" key={store.id} disabled={Boolean(pendingText || moving)}
+          onClick={() => { void startStoreSwitch(store, turn.id) }}>
+          {store.name}<small>{store.address}{store.address ? ' · ' : ''}#{store.id}</small>
+        </Button>)}
+      </PlaceChoices>}
       {role === 'ADMIN' && turn.placeMatches?.[0]?.kind === 'choose' && <PlaceChoices role="group" aria-label="장소 후보">
         {turn.placeMatches[0].places.map(place => <Button type="button" key={place.id} disabled={Boolean(pendingText || moving)}
           onClick={() => {
@@ -318,12 +381,13 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
         </ChatOptions>
       </Header>
       <Transcript ref={transcript} role="log" aria-label="핑덤 AI 대화">
-        {!history.length && <StarterSuggestions role="group" aria-label="추천 질문">
+        {switchNotice && <MessageBubble $sender="assistant" role="status">{switchNotice}</MessageBubble>}
+        {!history.length && !switchNotice && <StarterSuggestions role="group" aria-label="추천 질문">
           {examples[role].map(example => <Button type="button" key={example} disabled={Boolean(pendingText || moving)}
             onClick={() => { void submit(example, 'suggestion') }}>{example}</Button>)}
         </StarterSuggestions>}
         {messages}
-        {(moving || visiblePending) && <Pending role="status"><TypingDots aria-hidden="true"><span /><span /><span /></TypingDots>{loadingPlaceDetail ? '장소 상세를 불러오는 중' : moving ? '이동 중' : '답변을 준비하고 있어요.'}</Pending>}
+        {(moving || visiblePending) && <Pending role="status"><TypingDots aria-hidden="true"><span /><span /><span /></TypingDots>{switchingStore ? '매장 전환 중' : loadingPlaceDetail ? '장소 상세를 불러오는 중' : moving ? '이동 중' : '답변을 준비하고 있어요.'}</Pending>}
         {error && <ErrorText role="alert">{error}</ErrorText>}
       </Transcript>
       <Form onSubmit={event => { event.preventDefault(); void submit(draft) }}>

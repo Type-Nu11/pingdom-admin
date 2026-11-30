@@ -8,6 +8,7 @@ const { runChatTurn } = await server.ssrLoadModule('/src/features/assistant/mode
 const { getAssistantPrompt, getAssistantTools, executeAssistantTool } = await server.ssrLoadModule('/src/features/assistant/model/assistantTools.ts')
 const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = await server.ssrLoadModule('/src/features/assistant/model/assistantMenus.ts')
 const { getNoticeCountScope, isPeriodCountQuestion } = await server.ssrLoadModule('/src/features/assistant/model/assistantOperationalReads.ts')
+const { getMerchantSwitchQuery } = await server.ssrLoadModule('/src/features/assistant/model/assistantMerchantSwitch.ts')
 const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
 const { isAiProviderAuthFailure } = await server.ssrLoadModule('/src/api/aiChatPolicy.ts')
 
@@ -97,6 +98,27 @@ test('explains registered menus and the current tab without mistaking navigation
   assert.equal(explain('운영 공지 기능이고 지금 몇 건이야?'), undefined)
   assert.equal(explain('관리자 장소 관리는 뭐하는 페이지야?'), undefined)
   assert.equal(getCurrentAssistantMenu('ADMIN', '/visitor-verifications', '?tab=corrections&other=1').key, 'visitorCorrections')
+})
+
+test('recognizes requested merchant switches without taking over menu navigation or data lookups', () => {
+  const menuNames = getAssistantMenus('MERCHANT_OWNER').map(menu => menu.label)
+  for (const [prompt, expected] of [
+    ['핑덤 중앙점으로 바꿔줘', '핑덤 중앙점'],
+    ['매장을 핑덤으로 전환해줘', '핑덤'],
+    ['가게를 #8로 옮겨줘', '#8'],
+    ['다른 매장으로 바꿔줘', ''],
+    ['가게 옮기고 싶어', ''],
+    ['장소 옮기고 싶어', ''],
+    ['내 가게들', ''],
+    ['내 가게들 중 하나로 이동하고 싶다고', ''],
+    ['매장 목록 보여줘', ''],
+    ['카페 라온으로 이동하고 싶어요', '카페 라온'],
+    ['이사해서 매장 주소를 바꾸고 싶어', undefined],
+    ['운영 공지로 이동하고 싶어', undefined],
+    ['내 가게로 가줘', undefined],
+    ['운영 공지로 이동해줘', undefined],
+    ['지금 매장 예약이 몇 건이야?', undefined],
+  ]) assert.equal(getMerchantSwitchQuery(prompt, menuNames), expected, prompt)
 })
 
 test('distinguishes supported notice counts, unspecified scope, and period counts', () => {

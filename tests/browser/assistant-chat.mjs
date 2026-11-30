@@ -167,7 +167,7 @@ try {
         return ['fontSize', 'fontWeight', 'lineHeight', 'padding', 'borderRadius', 'backgroundColor'].map(key => css[key])
       }),
       dialog.getByText('조회 결과를 확인했어요.', { exact: true }).evaluate(el => {
-        const css = getComputedStyle(el.parentElement)
+        const css = getComputedStyle(el.closest('[data-assistant-reply]').parentElement)
         return ['fontSize', 'fontWeight', 'lineHeight', 'padding', 'borderRadius', 'backgroundColor'].map(key => css[key])
       }),
     ])
@@ -413,6 +413,14 @@ try {
       const loaded = page.getByLabel('화면이 불러온 매장')
       await send('승인 대기 예약 몇 건이야?')
       await dialog.getByText('4건', { exact: true }).waitFor()
+      await send('마크다운 응답 확인')
+      const markdown = dialog.locator('[data-assistant-reply]').last()
+      await markdown.getByRole('heading', { name: '매장 안내' }).waitFor()
+      assert.equal(await markdown.locator('li').count(), 2)
+      assert.equal(await markdown.locator('strong').textContent(), '전환할 매장')
+      assert.match(await markdown.textContent(), /장소 #123/)
+      assert.equal(await markdown.locator('img').count(), 0)
+      assert.doesNotMatch(await markdown.textContent(), /\*\*|###/)
       const calls = await page.evaluate(() => window.chatRequests.length)
       for (const [index, prompt] of ['가게 옮기고 싶어', '장소 옮기고 싶어', '내 가게들', '내 가게들 중 하나로 이동하고 싶다고'].entries()) {
         await send(prompt)
@@ -621,6 +629,14 @@ try {
   }, replyText, { polling: 'raf' })
   assert.ok((await prefix.jsonValue()).length < replyText.length)
   await panel.getByText(replyText, { exact: true }).waitFor()
+  await typingQuestion.fill('마크다운 응답 확인')
+  await typingQuestion.press('Enter')
+  await motion.waitForFunction(() => {
+    const markdown = [...document.querySelectorAll('[data-assistant-reply]')].at(-1)
+    const partial = markdown?.querySelector('strong')?.textContent
+    return partial && partial !== '전환할 매장' && '전환할 매장'.startsWith(partial) && !markdown.textContent.includes('**')
+  }, undefined, { polling: 'raf' })
+  await panel.locator('strong').filter({ hasText: /^전환할 매장$/ }).waitFor()
   await motion.evaluate(() => { window.holdNextChat = true })
   await typingQuestion.fill('취소할 질문')
   await typingQuestion.press('Enter')

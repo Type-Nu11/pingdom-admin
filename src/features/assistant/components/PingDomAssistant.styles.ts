@@ -190,6 +190,27 @@ export const MessageBubble = styled.div<{ $sender: 'user' | 'assistant' }>`
     animation: ${softArrival} 180ms ease-out;
   }
 `
+export const ReplyBody = styled.div`
+  > * + * { margin-block-start: 8px; }
+  > :first-child { margin-block-start: 0; }
+  > p + p { margin-block-start: 8px; }
+  h3 { margin-block-end: 0; font-size: inherit; font-weight: 700; }
+  ul, ol { margin-block-end: 0; padding-inline-start: 1.35em; }
+  li + li { margin-block-start: 3px; }
+  blockquote {
+    margin-inline: 0;
+    margin-block-end: 0;
+    border-inline-start: 2px solid ${c.border};
+    padding-inline-start: 8px;
+    color: ${c.muted};
+  }
+  code {
+    background: ${c.surfaceContainer};
+    border-radius: 4px;
+    padding-inline: 3px;
+    font-size: 0.95em;
+  }
+`
 export const Facts = styled.dl`
   margin: 10px 0 0;
   padding: 10px 12px;

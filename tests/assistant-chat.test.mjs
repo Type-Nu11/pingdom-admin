@@ -10,6 +10,7 @@ const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = a
 const { getNoticeCountScope, isPeriodCountQuestion } = await server.ssrLoadModule('/src/features/assistant/model/assistantOperationalReads.ts')
 const { getMerchantSwitchQuery } = await server.ssrLoadModule('/src/features/assistant/model/assistantMerchantSwitch.ts')
 const { getAssistantPlaceAction } = await server.ssrLoadModule('/src/features/assistant/model/assistantPlaceActions.ts')
+const { parseReplyMarkdown } = await server.ssrLoadModule('/src/features/assistant/model/replyMarkdown.ts')
 const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
 const { isAiProviderAuthFailure } = await server.ssrLoadModule('/src/api/aiChatPolicy.ts')
 
@@ -146,6 +147,21 @@ test('recognizes requested merchant switches without taking over menu navigation
     ['운영 공지로 이동해줘', undefined],
     ['지금 매장 예약이 몇 건이야?', undefined],
   ]) assert.equal(getMerchantSwitchQuery(prompt, menuNames), expected, prompt)
+})
+
+test('keeps model Markdown intact through the protocol and parses only supported formatting', async () => {
+  const markdown = '### 안내\n* **매장 전환**: __장소 #123__을 선택해주세요.\n> `확인`\n\n<img src="/unexpected">\n\n3. 다음 단계'
+  const done = await runChatTurn(options({
+    send: async () => reply(text(markdown)),
+  }))
+  assert.equal(done.text, markdown)
+  assert.equal(done.messages.at(-1).content[0].text, done.text)
+  const [heading, list, quote, html, steps] = parseReplyMarkdown(done.text)
+  assert.equal(heading.type, 'heading')
+  assert.deepEqual(list.items[0].filter(token => token.style === 'strong').map(token => token.value), ['매장 전환', '장소 #123'])
+  assert.equal(quote.content[0].style, 'code')
+  assert.deepEqual(html.content, [{ style: 'text', value: '<img src="/unexpected">' }])
+  assert.equal(steps.start, 3)
 })
 
 test('distinguishes supported notice counts, unspecified scope, and period counts', () => {

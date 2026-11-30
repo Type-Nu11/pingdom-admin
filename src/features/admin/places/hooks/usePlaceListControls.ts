@@ -17,6 +17,7 @@ type ListControlsOptions = {
 
 export function usePlaceListControls({ page, totalPages, isLoading, isError, fetchPlaces, cancelListLoad, closeDetail }: ListControlsOptions) {
   const [filters, setFilters] = useState<Filters>({ query: '', sort: 'LATEST', category: '' })
+  const [isSearchPending, setIsSearchPending] = useState(false)
   const [refreshRevision, setRefreshRevision] = useState(0)
   const listRef = useRef<HTMLDivElement>(null)
   const timer = useRef<number | null>(null)
@@ -37,6 +38,7 @@ export function usePlaceListControls({ page, totalPages, isLoading, isError, fet
   useEffect(() => () => { invalidateEffects() }, [invalidateEffects])
 
   async function load(next: Filters, targetPage: number, revision: number, effect?: 'scroll' | 'fit') {
+    setIsSearchPending(false)
     lastRequestedPage.current = targetPage
     const result = await fetchPlaces({
       page: targetPage, sortParam: next.sort, keyword: next.query.trim(), category: next.category || undefined,
@@ -60,7 +62,7 @@ export function usePlaceListControls({ page, totalPages, isLoading, isError, fet
   }
 
   return {
-    listRef, filters, refreshRevision, pageCount,
+    listRef, filters, isSearchPending, refreshRevision, pageCount,
     visiblePages: Array.from({ length: visibleCount }, (_, index) => start + index),
     hasActiveFilter: Boolean(filters.query.trim() || filters.category),
     search(query: string) {
@@ -68,6 +70,7 @@ export function usePlaceListControls({ page, totalPages, isLoading, isError, fet
       closeDetail()
       const next = { ...filters, query }
       setFilters(next)
+      setIsSearchPending(true)
       cancelListLoad()
       timer.current = window.setTimeout(() => {
         timer.current = null

@@ -227,9 +227,12 @@ test('place hook tracks only successful responses as results, including real zer
   adapter = () => Promise.reject(failure(500)); await call(() => state.fetchAdminPlaces()); assert.equal(state.hasListResult, true); assert.equal(state.isError, true)
 })
 test('place count separates loading, failed first query and genuine zero', async () => {
-  const props = { listRef: { current: null }, collapsed: false, places: [], selectedPlaceId: null, searchQuery: '', sortParam: 'LATEST', category: '', page: 1, totalCount: 0, totalPages: 1, hasNext: false, isLoading: true, isError: false, hasListResult: false, errorMessage: '', pageRangeLabel: '조회 중', visiblePageNumbers: [1], hasActiveFilter: false }
+  const props = { listRef: { current: null }, collapsed: false, places: [], selectedPlaceId: null, searchQuery: '', sortParam: 'LATEST', category: '', page: 1, totalCount: 0, totalPages: 1, hasNext: false, isLoading: true, isSearchPending: false, isError: false, hasListResult: false, errorMessage: '', pageRangeLabel: '조회 중', visiblePageNumbers: [1], hasActiveFilter: false }
   for (const key of ['onCollapse', 'onSearchChange', 'onClearSearch', 'onSortChange', 'onCategoryChange', 'onRefresh', 'onClearFilters', 'onSelectPlace', 'onPageChange']) props[key] = () => {}
   await mount(h(PlaceListPanel, props)); assert.ok(!document.body.textContent.includes('0개')); assert.match(document.body.textContent, /조회 중/)
+  await mount(h(PlaceListPanel, { ...props, isLoading: false, isSearchPending: true, searchQuery: '합성 장소', hasActiveFilter: true }))
+  assert.equal(document.querySelector('[aria-label="장소 목록"]').getAttribute('aria-busy'), 'true')
+  assert.doesNotMatch(document.body.textContent, /0개|조건에 맞는 장소가 없습니다/)
   await mount(h(PlaceListPanel, { ...props, isLoading: false, isError: true, errorMessage: '합성 조회 실패', pageRangeLabel: '조회 결과 없음' })); assert.ok(!document.body.textContent.includes('0개'))
   await mount(h(PlaceListPanel, { ...props, isLoading: false, hasListResult: true, pageRangeLabel: '0개' })); assert.match(document.body.textContent, /0개/)
   await mount(h(PlaceListPanel, { ...props, isLoading: false, hasListResult: true, isError: true, errorMessage: '합성 조회 실패', pageRangeLabel: '0개' })); assert.match(document.body.textContent, /이전 결과/)

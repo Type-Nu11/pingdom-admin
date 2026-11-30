@@ -137,7 +137,7 @@ function PlaceManagePage() {
   const pageStart = totalCount > 0 ? (page - 1) * ADMIN_PLACE_PAGE_SIZE + 1 : 0
   const pageEnd = totalCount > 0 ? pageStart + places.length - 1 : 0
   const pageRangeLabel =
-    !hasListResult ? (isLoading ? '조회 중' : '조회 결과 없음') : totalCount > 0
+    !hasListResult ? (isLoading || list.isSearchPending ? '조회 중' : '조회 결과 없음') : totalCount > 0
       ? `${pageStart.toLocaleString()}–${pageEnd.toLocaleString()} / ${totalCount.toLocaleString()}개`
       : '0개'
   const isDeletingSelectedPlace =
@@ -425,6 +425,7 @@ function PlaceManagePage() {
             totalPages={list.pageCount}
             hasNext={hasNext}
             isLoading={isLoading}
+            isSearchPending={list.isSearchPending}
             hasListResult={hasListResult}
             isError={isError}
             errorMessage={errorMessage}

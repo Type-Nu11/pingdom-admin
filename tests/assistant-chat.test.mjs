@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
+import { CanceledError } from 'axios'
 import { createServer } from './helpers/isolated-vite.mjs'
 
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' })
@@ -8,7 +9,9 @@ const { runChatTurn } = await server.ssrLoadModule('/src/features/assistant/mode
 const { getAssistantPrompt, getAssistantTools, executeAssistantTool } = await server.ssrLoadModule('/src/features/assistant/model/assistantTools.ts')
 const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = await server.ssrLoadModule('/src/features/assistant/model/assistantMenus.ts')
 const { getNoticeCountScope, isPeriodCountQuestion } = await server.ssrLoadModule('/src/features/assistant/model/assistantOperationalReads.ts')
-const { getMerchantSwitchQuery } = await server.ssrLoadModule('/src/features/assistant/model/assistantMerchantSwitch.ts')
+const { findMerchantSwitch, getMerchantSwitchQuery } = await server.ssrLoadModule('/src/features/assistant/model/assistantMerchantSwitch.ts')
+const { default: client } = await server.ssrLoadModule('/src/api/customAxios.ts')
+const { getMerchantPlaceDetail } = await server.ssrLoadModule('/src/features/merchant/store/api/merchantStoreApi.ts')
 const { getAssistantPlaceAction, getCurrentPlaceStatusLabel } = await server.ssrLoadModule('/src/features/assistant/model/assistantPlaceActions.ts')
 const { parseReplyMarkdown } = await server.ssrLoadModule('/src/features/assistant/model/replyMarkdown.ts')
 const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
@@ -165,6 +168,55 @@ test('recognizes requested merchant switches without taking over menu navigation
     ['매장 운영 상태를 임시 휴업으로 바꾸고 싶어', undefined],
     ['쿠폰을 주말 한정 매장으로 변경해줘', undefined],
   ]) assert.equal(getMerchantSwitchQuery(prompt, menuNames), expected, prompt)
+})
+
+test('canceling a merchant lookup aborts the active batch and does not cancel the shared screen request', { timeout: 5000 }, async () => {
+  const originalAdapter = client.defaults.adapter
+  for (const [query, numberOfDetails] of [['', 6], ['#42', 1]]) {
+    const controller = new AbortController()
+    const screenStarted = Promise.withResolvers()
+    const screenData = { id: 42, name: '합성 매장' }
+    const reads = [], aborted = []
+    client.defaults.adapter = config => {
+      const respond = data => ({ config, data, status: 200, statusText: 'OK', headers: {} })
+      if (config.url === '/merchant-owner/me') {
+        return Promise.resolve(respond({ status: 'ACTIVE', placeIds: [42, 43, 44, 45, 46, 47, 48] }))
+      }
+      return new Promise((resolve, reject) => {
+        const id = Number(config.url.split('/').at(-1))
+        const finish = () => resolve(respond({ id, name: screenData.name }))
+        reads.push({ id, signal: config.signal, finish })
+        if (reads.length === 1) screenStarted.resolve()
+        config.signal?.addEventListener('abort', () => {
+          aborted.push(id)
+          reject(new CanceledError())
+        }, { once: true })
+      })
+    }
+    const screen = getMerchantPlaceDetail(42)
+    assert.equal(getMerchantPlaceDetail(42), screen, 'screen requests still share one in-flight promise')
+    await screenStarted.promise
+    const lookup = findMerchantSwitch(query, controller.signal)
+    const rejected = assert.rejects(lookup, { name: 'AbortError' })
+    try {
+      // Let the mock adapter receive every request dispatched in this batch.
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(reads.length, numberOfDetails + 1)
+      assert.equal(reads[0].signal, undefined)
+      assert.ok(reads.slice(1).every(read => read.signal === controller.signal))
+      controller.abort()
+      await rejected
+      assert.deepEqual(aborted, reads.slice(1).map(read => read.id))
+      assert.equal(reads.length, numberOfDetails + 1, 'no further batches start')
+      reads[0].finish()
+      assert.deepEqual(await screen, screenData)
+    } finally {
+      controller.abort()
+      reads.forEach(read => read.finish())
+      await Promise.allSettled([screen, lookup, rejected])
+      client.defaults.adapter = originalAdapter
+    }
+  }
 })
 
 test('keeps model Markdown intact through the protocol and parses only supported formatting', async () => {

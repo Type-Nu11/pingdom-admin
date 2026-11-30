@@ -124,7 +124,9 @@ test('external place change clears selected editor target', async () => {
   assert.ok(!document.body.textContent.includes('시간 저장'))
 })
 
-for (const editing of [false, true]) test(`slot ${editing ? 'update' : 'create'} uses only current fields without a product selection`, async () => {
+for (const editing of [false, true]) test(`slot ${editing ? 'update' : 'create'} uses only current fields without a product selection`, async t => {
+  // The picker is already in April in Korea while a UTC runner is still in March.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2030-03-31T15:30:00.000Z') })
   const requests = []
   let submitted
   adapter = async config => {
@@ -147,8 +149,7 @@ for (const editing of [false, true]) test(`slot ${editing ? 'update' : 'create'}
   if (!editing) for (const [label, day] of [['예약 시작 일시', 10], ['예약 종료 일시', 11]]) {
     await click(document.querySelector(`[aria-label^="${label},"]`))
     await click(document.querySelector('[aria-label="다음 달"]'))
-    const date = new Date(new Date().getFullYear(), new Date().getMonth() + 1, day)
-    await click(document.querySelector(`[aria-label="${date.getFullYear()}년 ${date.getMonth() + 1}월 ${day}일"]`))
+    await click(document.querySelector(`[aria-label="2030년 5월 ${day}일"]`))
     await click(button('적용'))
   }
   await act(async () => {

@@ -7,8 +7,10 @@ const { server, base, output } = await startReservationSetupServer()
 let browser
 try {
   browser = await chromium.launch()
-  for (const [width, height] of [[1920, 1080], [1366, 768], [390, 844]]) {
-    const page = await browser.newPage({ viewport: { width, height } })
+  for (const [width, height, timezoneId] of [[1920, 1080, 'UTC'], [1366, 768, 'Asia/Seoul'], [390, 844, 'America/Los_Angeles']]) {
+    const page = await browser.newPage({ viewport: { width, height }, timezoneId })
+    // The reservation picker uses Korea time: April 1, though it is March 31 in UTC.
+    await page.clock.setFixedTime(new Date('2030-03-31T15:30:00.000Z'))
     const errors = [], forbidden = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', event => {
@@ -57,8 +59,7 @@ try {
     for (const [label, day] of [['예약 시작 일시', 10], ['예약 종료 일시', 11]]) {
       await page.getByRole('button', { name: new RegExp(`^${label},`) }).click()
       await page.getByRole('button', { name: '다음 달', exact: true }).click()
-      const date = new Date(new Date().getFullYear(), new Date().getMonth() + 1, day)
-      await page.getByRole('button', { name: `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${day}일`, exact: true }).click()
+      await page.getByRole('button', { name: `2030년 5월 ${day}일`, exact: true }).click()
       await page.getByRole('button', { name: '적용', exact: true }).click()
     }
     await capacity.fill('6')

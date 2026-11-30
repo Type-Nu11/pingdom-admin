@@ -271,6 +271,8 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
     if (inFlight.current || movement.current || storeSwitch.current) return
     let text: string
     try { text = prepareUserText(value) } catch (error) { setError(errorCopy(error)); return }
+    // The send control is replaced while pending; keep keyboard focus in the chat.
+    if (source === 'composer') textarea.current?.focus({ preventScroll: true })
     const turn = { controller: new AbortController(), submittedDraft: source === 'composer' ? value : undefined }
     const detail = readDetail()
     const id = ++sequence.current

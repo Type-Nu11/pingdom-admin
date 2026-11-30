@@ -352,5 +352,5 @@
     "src/features/assistant/model/assistantTools.ts -> src/features/admin/community/api/adminCommunityApi.ts"
   ],
   "apiInventoryCount": 203,
-  "apiInventoryHash": "0fb54978f0873ed82aaa8ee31b47c01db24f297927f5a7d01b371cfacd1022a0"
+  "apiInventoryHash": "ed235db41b66b04d32d98c008a66e054667d63ad1607ced3fc75cd20c56f9d16"
 }

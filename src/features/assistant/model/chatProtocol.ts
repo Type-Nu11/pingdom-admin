@@ -161,8 +161,12 @@ export async function runChatTurn(options: {
     signal.throwIfAborted()
     const parsed = parseReply(raw)
     if (!parsed.tools.length) {
-      messages.push({ role: 'assistant', content: parsed.blocks })
-      return { messages, text: parsed.answer, targets: [...targets], facts: [...facts.values()],
+      const factValues = [...facts.values()]
+      const text = factValues.length && !targets.size && !placeMatches.size
+        ? factValues.every(fact => fact.value === '조회하지 못함') ? '조회 결과를 확인하지 못했어요.' : '조회 결과를 확인했어요.'
+        : parsed.answer
+      messages.push({ role: 'assistant', content: text === parsed.answer ? parsed.blocks : [{ type: 'text', text }] })
+      return { messages, text, targets: [...targets], facts: factValues,
         ...(placeMatches.size ? { placeMatches: [...placeMatches] } : {}) }
     }
     if (round === MAX_ROUNDS) throw new ChatProtocolError('limit')

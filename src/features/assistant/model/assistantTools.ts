@@ -5,6 +5,7 @@ import { getAdminPlaceReviewDeletionRequests } from '../../admin/placeReviewDele
 import type { ChatFact, ToolDefinition, ToolOutcome } from './chatProtocol'
 import { getAssistantMenu, getAssistantMenus, getCurrentAssistantMenu, type AssistantRole } from './assistantMenus'
 import { findAssistantPlace, openPlaceTool } from './assistantPlaces'
+import { adminQueueTool, merchantShopTool, readAdminQueue, readMerchantShop } from './assistantOperationalReads'
 
 export type { AssistantRole } from './assistantMenus'
 export type AssistantDetail = {
@@ -22,7 +23,7 @@ export function getAssistantTools(role: AssistantRole): ToolDefinition[] {
   const keys = choices.map(({ key }) => key)
   return [
     role === 'ADMIN'
-      ? emptyTool('getPendingWork', '관리자 장소 신청·커뮤니티 신고·리뷰 삭제 요청의 심사 대기 현황을 한꺼번에 조회합니다.')
+      ? emptyTool('getPendingWork', '관리자 장소 신청·커뮤니티 신고·리뷰 삭제 요청의 심사 대기 현황을 한꺼번에 조회합니다. 상점주 장소 신청 심사 건수만 묻는 경우에는 getAdminQueueCounts의 merchantApplications를 사용합니다.')
       : emptyTool('getPendingReservations', '현재 선택된 매장의 승인 대기 예약 총 건수를 조회합니다. 날짜별 조회가 아닙니다.'),
     emptyTool('summarizeCurrentDetail', role === 'ADMIN'
       ? '현재 화면에서 실제로 열어 둔 장소의 기본 정보 또는 장소 신청의 유형, 상태, 접수일을 확인합니다.'
@@ -39,7 +40,7 @@ export function getAssistantTools(role: AssistantRole): ToolDefinition[] {
       input_schema: { type: 'object', properties: { page: { type: 'string', enum: ['current', ...keys] } },
         required: ['page'], additionalProperties: false },
     },
-    ...(role === 'ADMIN' ? [openPlaceTool] : []),
+    ...(role === 'ADMIN' ? [openPlaceTool, adminQueueTool] : [merchantShopTool]),
   ]
 }
 
@@ -51,7 +52,7 @@ export function getAssistantPrompt(role: AssistantRole) {
 메뉴의 용도나 사용법을 묻는 경우 describeMenu를 사용하세요. 화면의 실제 기능을 추측하지 마세요.
 사용자가 메뉴를 열어 달라고 하거나 특정 메뉴가 어디인지 물으면 목적지가 명확할 때 navigateToPage를 한 번 호출하세요.
 메뉴 이름은 띄어쓰기와 가운데점 차이를 무시하고 별칭까지 확인하세요. 명확하지 않으면 메뉴가 없다고 단정하지 말고 어떤 화면인지 물어보세요.
-${role === 'ADMIN' ? '특정 장소 상세를 열라는 요청에는 장소 관리 메뉴 이동 대신 openAdminPlace를 사용하세요. ID를 추측하지 마세요. choose_place면 앱이 후보 버튼을 보여줍니다. refine_place_query 또는 place_not_found면 이름·주소·ID를 더 정확히 물어보세요.' : '매장 집계는 선택 매장 기준이며 다른 매장이나 관리자 데이터는 조회할 수 없습니다.'}
+${role === 'ADMIN' ? '특정 장소 상세를 열라는 요청에는 장소 관리 메뉴 이동 대신 openAdminPlace를 사용하세요. ID를 추측하지 마세요. choose_place면 앱이 후보 버튼을 보여줍니다. refine_place_query 또는 place_not_found면 이름·주소·ID를 더 정확히 물어보세요.' : '매장 집계는 선택 매장 기준이며 다른 매장이나 관리자 데이터는 조회할 수 없습니다. 운영 공지 건수는 노출 중인지 전체인지 불명확하면 먼저 물어보세요. 노출 중·전체 외 상태나 기간별 집계는 지원하지 않습니다.'}
 조회·요약·사용법 질문만 받은 경우에는 화면을 이동시키지 마세요. 후보가 여러 개면 어느 메뉴인지 먼저 물어보세요.
 이동 도구 결과가 navigation_ready이면 화면 이동 상태와 결과는 앱에서 직접 표시합니다. 이동 요청을 확인했다고 짧게 답하고, 화면에 도착했다고 단정하지 마세요.
 승인, 반려, 삭제, 쿠폰 등록처럼 데이터를 변경하거나 권한을 바꾸는 일은 할 수 없습니다.
@@ -102,6 +103,8 @@ export async function executeAssistantTool(options: {
     return menu ? { data: { status: 'navigation_ready', menu: menu.label }, target: input.page } : failed('unsupported')
   }
   if (role === 'ADMIN' && tool === openPlaceTool.name) return findAssistantPlace(input, options.userText ?? '', signal)
+  if (role === 'ADMIN' && tool === adminQueueTool.name) return readAdminQueue(input.scope, signal)
+  if (role === 'MERCHANT_OWNER' && tool === merchantShopTool.name) return readMerchantShop(input.scope, selectedPlaceId, signal)
   if (tool === 'summarizeCurrentDetail') {
     if (!detail || detail.role !== role || (role === 'MERCHANT_OWNER' && (!selectedPlaceId || detail.placeId !== selectedPlaceId))) {
       return failed('no_detail_selected')

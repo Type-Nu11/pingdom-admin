@@ -7,6 +7,7 @@ after(() => server.close())
 const { runChatTurn } = await server.ssrLoadModule('/src/features/assistant/model/chatProtocol.ts')
 const { getAssistantPrompt, getAssistantTools, executeAssistantTool } = await server.ssrLoadModule('/src/features/assistant/model/assistantTools.ts')
 const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = await server.ssrLoadModule('/src/features/assistant/model/assistantMenus.ts')
+const { getNoticeCountScope, isPeriodCountQuestion } = await server.ssrLoadModule('/src/features/assistant/model/assistantOperationalReads.ts')
 const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
 const { isAiProviderAuthFailure } = await server.ssrLoadModule('/src/api/aiChatPolicy.ts')
 
@@ -35,12 +36,12 @@ test('uses the app wire format, validates tools, returns a matching tool_result,
     },
   }))
   assert.equal(calls[0].model, 'claude-haiku-5-5')
-  assert.deepEqual(calls[0].tools.map(item => item.name), ['getPendingReservations', 'summarizeCurrentDetail', 'navigateToPage', 'describeMenu'])
+  assert.deepEqual(calls[0].tools.map(item => item.name), ['getPendingReservations', 'summarizeCurrentDetail', 'navigateToPage', 'describeMenu', 'getMerchantShopOverview'])
   assert.deepEqual(calls[0].messages, [{ role: 'user', content: '승인 대기 확인해줘' }])
   assert.deepEqual(calls[1].messages.at(-1), {
     role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tool_1', content: '{"pendingReservations":3}' }],
   })
-  assert.equal(done.text, '승인 대기 3건이에요.')
+  assert.equal(done.text, '조회 결과를 확인했어요.')
   assert.equal(done.facts[0].value, '3건')
   await runChatTurn(options({
     history: [done], userText: '고마워',
@@ -59,6 +60,7 @@ test('rejects the entire unsafe batch before executing any tool', async () => {
     tool('navigateToPage', { page: 'offers', url: '/admin/users' }, 'tool_2'),
     tool('getPendingReservations', { placeId: 5 }, 'tool_2'),
     tool('openAdminPlace', { kind: 'id', query: '8' }, 'tool_2'),
+    tool('getMerchantShopOverview', { scope: 'reviews', placeId: 5 }, 'tool_2'),
     tool('getPendingReservations', {}, 'tool_1'),
   ]
   for (const item of unsafe) {
@@ -95,6 +97,16 @@ test('explains registered menus and the current tab without mistaking navigation
   assert.equal(explain('운영 공지 기능이고 지금 몇 건이야?'), undefined)
   assert.equal(explain('관리자 장소 관리는 뭐하는 페이지야?'), undefined)
   assert.equal(getCurrentAssistantMenu('ADMIN', '/visitor-verifications', '?tab=corrections&other=1').key, 'visitorCorrections')
+})
+
+test('distinguishes supported notice counts, unspecified scope, and period counts', () => {
+  assert.equal(getNoticeCountScope('노출 중인 운영 공지 몇 건이야?'), 'activeNotices')
+  assert.equal(getNoticeCountScope('현재 등록된 운영 공지 총 몇 개야?'), 'allNotices')
+  assert.equal(getNoticeCountScope('운영 공지 몇 건이야?'), 'clarify')
+  assert.equal(getNoticeCountScope('만료된 운영 공지 몇 건이야?'), 'unsupportedStatus')
+  assert.equal(getNoticeCountScope('오늘 노출 중인 운영 공지 몇 건이야?'), undefined)
+  assert.equal(isPeriodCountQuestion('지난 7일간 들어온 신청 몇 건이야?'), true)
+  assert.equal(isPeriodCountQuestion('이번 주에 장사하는 방법 알려줘'), false)
 })
 
 test('menu help returns only verified copy even when the model also proposes navigation', async () => {

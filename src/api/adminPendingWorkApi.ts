@@ -63,6 +63,17 @@ export interface AdminPendingWorkSummary {
   failures: unknown[]
 }
 
+export async function getAdminPendingCounts(keys: readonly string[]) {
+  return Promise.all(definitions.filter(definition => keys.includes(definition.key)).map(async ({ key, title, load }) => {
+    try {
+      const total = await load()
+      return { key, title, count: Number.isSafeInteger(total) && total >= 0 ? total : null }
+    } catch {
+      return { key, title, count: null }
+    }
+  }))
+}
+
 export async function getAdminPendingWorkSummary(): Promise<AdminPendingWorkSummary> {
   const results = await Promise.allSettled(definitions.map(async definition => {
     const count = await definition.load()

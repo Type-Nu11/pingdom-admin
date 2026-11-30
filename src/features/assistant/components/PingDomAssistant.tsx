@@ -5,6 +5,7 @@ import pingdyLogo from '../assets/pingdy.svg'
 import { AssistantTransportError, sendAssistantMessage } from '../api/assistantApi'
 import { CHAT_INPUT_LIMIT, ChatProtocolError, createLocalChatTurn, prepareUserText, runChatTurn, type ChatTurn } from '../model/chatProtocol'
 import { getAssistantMenu, resolveMenuExplanation } from '../model/assistantMenus'
+import { getNoticeCountScope, isPeriodCountQuestion, readMerchantNoticeCount, unsupportedPeriodReply } from '../model/assistantOperationalReads'
 import { executeAssistantTool, getAssistantPrompt, getAssistantTools, type AssistantDetail, type AssistantRole } from '../model/assistantTools'
 import { AssistantReplyText } from './AssistantReplyText'
 import {
@@ -14,8 +15,8 @@ import {
 } from './PingDomAssistant.styles'
 
 const examples = {
-  ADMIN: ['심사 대기 몇 건이야?', '방문자 제보·정정 심사는 뭐하는 화면이야?', '장소 관리 열어줘'],
-  MERCHANT_OWNER: ['승인 대기 예약 몇 건이야?', '이 예약 요약해줘', '혜택·쿠폰 화면 열어줘'],
+  ADMIN: ['상점주 장소 신청 심사 대기 몇 건이야?', '장소 정보 신고 대기 몇 건이야?', '장소 관리 열어줘'],
+  MERCHANT_OWNER: ['승인 대기 예약 몇 건이야?', '노출 중인 운영 공지 몇 건이야?', '혜택·쿠폰 화면 열어줘'],
 }
 const placePath = (id: number) => `/places?placeId=${id}`
 type NavigationTask = {
@@ -193,9 +194,16 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
       const { pathname, search } = location
       const signal = turn.controller.signal
       const localReply = resolveMenuExplanation(role, text, pathname, search)
+        ?? (isPeriodCountQuestion(text) ? unsupportedPeriodReply : undefined)
+      const noticeScope = role === 'MERCHANT_OWNER' ? getNoticeCountScope(text) : undefined
       let answer: ChatTurn
       if (localReply) answer = createLocalChatTurn(text, localReply)
-      else {
+      else if (noticeScope === 'clarify') answer = createLocalChatTurn(text, '노출 중인 공지와 전체 운영 공지 중 어느 쪽을 확인할까요?')
+      else if (noticeScope === 'unsupportedStatus') answer = createLocalChatTurn(text, '채팅에서는 노출 중인 공지와 전체 공지 건수를 확인할 수 있어요. 다른 상태의 공지는 운영 공지 화면에서 확인해주세요.')
+      else if (noticeScope) {
+        const outcome = await readMerchantNoticeCount(noticeScope, selectedPlaceId, signal)
+        answer = createLocalChatTurn(text, outcome.approvedReply)
+      } else {
         answer = await runChatTurn({
           history, userText: text, system: getAssistantPrompt(role), tools: getAssistantTools(role),
           signal, send: sendAssistantMessage,

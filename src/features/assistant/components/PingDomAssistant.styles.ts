@@ -4,6 +4,10 @@ import { adminColors as c, radius, typo } from '../../../styles/theme'
 const focusRing = css`
   &:focus-visible { outline: 2px solid ${c.infoText}; outline-offset: 2px; }
 `
+const softArrival = keyframes`
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+`
 
 export const LauncherHint = styled.span`
   position: absolute;
@@ -37,9 +41,8 @@ export const Launcher = styled.button`
   color: ${c.text};
   box-shadow: 0 4px 16px #0002;
   cursor: pointer;
-  &:focus-visible { border-color: ${c.primary}; }
   @media (hover: hover) {
-    &:hover { border-color: ${c.primary}; background: ${c.primaryTint}; }
+    &:hover { background: ${c.primaryTint}; }
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     img { transition: transform 140ms ease; }
@@ -68,42 +71,46 @@ export const LauncherAnchor = styled.div`
 `
 
 export const Dialog = styled.dialog`
-  position: fixed;
-  inset: auto max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto;
+  position: absolute;
+  inset: auto 0 calc(100% + 10px) auto;
   margin: 0;
   padding: 0;
-  width: min(424px, calc(100vw - 48px));
-  height: min(640px, calc(100dvh - 48px));
-  max-width: none;
-  max-height: none;
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - max(24px, env(safe-area-inset-right)) - max(12px, env(safe-area-inset-left))));
+  height: 640px;
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-bottom)) - 58px - max(12px, env(safe-area-inset-top)));
   background: ${c.surface};
   color: ${c.text};
   border: 1px solid ${c.border};
-  border-radius: 24px;
+  border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 12px 40px #0003;
-  &[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-  &::backdrop { background: #0004; }
-  @media (max-width: 600px) {
-    inset: auto 12px max(12px, env(safe-area-inset-bottom)) 12px;
-    width: auto;
-    height: min(640px, calc(100dvh - 24px));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  &[open] { display: grid; }
+  @media (prefers-reduced-motion: no-preference) {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+    transform-origin: bottom right;
+    transition: opacity 125ms ease-in, transform 125ms ease-in, display 125ms allow-discrete;
+    &[open] {
+      opacity: 1;
+      transform: none;
+      transition: opacity 220ms ease-out, transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1), display 220ms allow-discrete;
+      @starting-style { opacity: 0; transform: translateY(8px) scale(0.985); }
+    }
   }
 `
 
 export const Header = styled.header`
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
   gap: 8px;
-  padding: 12px 16px;
-  background: linear-gradient(110deg, ${c.primaryTint}, ${c.surface} 70%);
+  padding: 6px 12px 6px 16px;
   border-bottom: 1px solid ${c.border};
+  white-space: nowrap;
+  img { flex: none; }
   h2 { margin: 0; ${typo.headline2.bold} }
 `
-export const Brand = styled.div`display: flex; align-items: center; gap: 8px;`
-export const Actions = styled.div`display: flex; align-items: center; gap: 6px; flex-wrap: wrap;`
 export const Button = styled.button`
   min-height: 44px;
   padding: 0 10px;
@@ -113,7 +120,9 @@ export const Button = styled.button`
   color: ${c.text};
   ${typo.label.medium}
   cursor: pointer;
-  &:not(:disabled):hover { background: ${c.primaryTint}; border-color: ${c.primary}; }
+  @media (hover: hover) {
+    &:not(:disabled):hover { background: ${c.primaryTint}; }
+  }
   &:disabled { cursor: not-allowed; color: ${c.muted}; background: ${c.surfaceLow}; }
   ${focusRing}
 `
@@ -122,6 +131,41 @@ export const IconButton = styled(Button)`
   padding: 0;
   display: inline-grid;
   place-items: center;
+`
+export const ChatOptions = styled.div`
+  position: relative;
+  z-index: 1;
+  margin-inline-start: auto;
+`
+export const MoreButton = styled(IconButton)`
+  border: 0;
+  border-radius: ${radius.md};
+  &[aria-expanded='true'] { background: ${c.surfaceLow}; }
+`
+export const OptionsPanel = styled.div`
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto auto;
+  min-width: 132px;
+  padding: 4px;
+  border: 1px solid ${c.border};
+  border-radius: 12px;
+  background: ${c.surface};
+  box-shadow: 0 6px 20px #0002;
+  &:not([hidden]) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${softArrival} 140ms ease-out;
+    }
+  }
+`
+export const NewChatButton = styled(Button)`
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  border: 0;
+  border-radius: ${radius.md};
+  white-space: nowrap;
+  svg { width: 16px; height: 16px; }
 `
 
 export const Transcript = styled.div`
@@ -132,27 +176,19 @@ export const Transcript = styled.div`
   gap: 16px;
   overscroll-behavior: contain;
 `
-export const UserBubble = styled.div`
-  align-self: flex-end;
+export const MessageBubble = styled.div<{ $sender: 'user' | 'assistant' }>`
+  align-self: ${({ $sender }) => $sender === 'user' ? 'flex-end' : 'flex-start'};
   max-width: 88%;
   padding: 10px 12px;
-  border-radius: 18px 18px 4px 18px;
-  background: ${c.primaryTint};
-  ${typo.body.regular}
+  border-radius: 16px;
+  background: ${({ $sender }) => $sender === 'user' ? c.primaryTint : c.surfaceLow};
+  ${typo.label.regular}
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-`
-export const AssistantRow = styled.div`
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-  > img { margin-top: 1px; }
-`
-export const Response = styled.div`
-  ${typo.body.regular}
-  overflow-wrap: anywhere;
-  p { margin: 0; white-space: pre-wrap; }
+  p { margin: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${softArrival} 180ms ease-out;
+  }
 `
 export const Facts = styled.dl`
   margin: 10px 0 0;
@@ -164,19 +200,19 @@ export const Facts = styled.dl`
   div + div { margin-top: 6px; }
   dd { margin: 0; text-align: right; ${typo.body.bold} }
 `
-export const Suggestions = styled(Actions)`
+export const StarterSuggestions = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  button { border-color: transparent; background: ${c.surfaceLow}; }
+`
+export const PlaceChoices = styled.div`
+  display: grid;
+  gap: 8px;
   margin-top: 10px;
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid ${c.border};
-    border-radius: ${radius.pill};
-    color: ${c.infoText};
-    ${typo.label.medium}
-    ${focusRing}
-  }
+  button { text-align: start; padding: 8px 10px; border-radius: 12px; }
+  small { display: block; color: ${c.muted}; ${typo.caption.regular} }
 `
 const bounce = keyframes`
   0%, 65%, 100% { transform: translateY(0); }
@@ -203,8 +239,20 @@ export const Pending = styled.div`
   min-height: 24px;
   color: ${c.muted};
   ${typo.label.regular}
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${softArrival} 180ms ease-out;
+  }
 `
-export const Hints = styled.p`margin: 0; color: ${c.muted}; ${typo.caption.regular}`
+export const Hints = styled.p`
+  display: grid;
+  place-items: center;
+  min-block-size: 28px;
+  margin: 0;
+  padding: 4px 8px;
+  color: ${c.muted};
+  text-align: center;
+  ${typo.caption.regular}
+`
 export const ErrorText = styled.p`margin: 0; color: ${c.errorText}; ${typo.caption.regular}`
 export const InputLabel = styled.label`
   position: absolute;
@@ -217,38 +265,45 @@ export const InputLabel = styled.label`
   white-space: nowrap;
 `
 export const Form = styled.form`
-  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  padding: 10px 12px 12px;
   border-top: 1px solid ${c.border};
   display: grid;
   gap: 6px;
 `
 export const Composer = styled.div`
+  --chat-control-size: 44px;
+  --chat-line-height: 1.5em;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 6px;
   padding: 4px;
-  border: 1px solid ${c.borderDark};
+  border: 1px solid transparent;
   border-radius: 24px;
-  background: ${c.surface};
-  &:focus-within { border-color: ${c.infoText}; }
+  background: ${c.surfaceLow};
+  &:focus-within { background: ${c.surfaceContainer}; }
   textarea {
     width: 100%;
-    padding: 10px 8px;
+    box-sizing: border-box;
+    padding: calc((var(--chat-control-size) - var(--chat-line-height)) / 2) 8px;
     border: 0;
     outline: 0;
     background: transparent;
     color: ${c.text};
     ${typo.body.regular}
+    line-height: var(--chat-line-height);
     resize: none;
     field-sizing: content;
-    min-height: 44px;
-    max-height: 110px;
+    min-block-size: var(--chat-control-size);
+    max-block-size: 110px;
   }
 `
 export const SendButton = styled(IconButton)`
+  block-size: var(--chat-control-size);
   border-color: transparent;
   background: ${c.primary};
   color: ${c.primaryText};
-  &:not(:disabled):hover { background: ${c.primary}; filter: brightness(0.94); }
+  @media (hover: hover) {
+    &:not(:disabled):hover { background: ${c.primary}; filter: brightness(0.94); }
+  }
 `

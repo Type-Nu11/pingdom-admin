@@ -39,8 +39,8 @@ try {
     })
     await page.goto(url + '?role=' + role)
     const launcher = page.getByRole('button', { name: '핑덤 AI', exact: true })
-    const dialog = page.getByRole('dialog', { name: '핑덤 AI' })
-    const hint = launcher.locator('..').getByText('핑덤 AI', { exact: true })
+    const dialog = page.getByRole('dialog', { name: 'Pingdom AI' })
+    const hint = launcher.locator('..').locator(':scope > span').getByText('핑덤 AI', { exact: true })
     const question = dialog.getByRole('textbox', { name: '질문' })
     const send = async value => { await question.fill(value); await dialog.getByRole('button', { name: '보내기' }).click() }
     await launcher.waitFor()
@@ -76,6 +76,7 @@ try {
     assert.equal(await page.evaluate(() => window.chatRequests.length), 0)
     await question.fill('대기 건수 알려줘')
     await question.press('Enter')
+    assert.equal(await question.inputValue(), '')
     await dialog.getByText('조회 결과를 확인했어요.').waitFor()
     assert.equal(await page.evaluate(() => window.chatRequests.length), 2)
     if (role === 'admin') {

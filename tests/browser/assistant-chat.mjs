@@ -486,6 +486,18 @@ try {
       await newChat.click()
       await dialog.getByRole('group', { name: '추천 질문' }).waitFor()
     }
+    await page.evaluate(() => { window.holdNextChat = true; window.releaseHeldChat = null })
+    await send('전송 버튼 포커스 확인')
+    await page.waitForFunction(() => typeof window.releaseHeldChat === 'function')
+    assert.equal(await question.evaluate(element => document.activeElement === element), true,
+      'clicking send returns focus to the composer while awaiting an answer')
+    const replyCount = await dialog.getByText('추천 질문을 받았어요.', { exact: true }).count()
+    await page.evaluate(() => window.releaseHeldChat())
+    await dialog.getByText('추천 질문을 받았어요.', { exact: true }).nth(replyCount).waitFor()
+    assert.equal(await question.evaluate(element => document.activeElement === element), true)
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(await launcher.evaluate(element => document.activeElement === element), true)
     await page.close()
   }
   for (const width of [1440, 390]) {

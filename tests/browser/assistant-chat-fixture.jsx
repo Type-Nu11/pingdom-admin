@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-do
 import { AuthContext } from '../../src/app/providers/AuthContext'
 import { MerchantPlaceContext } from '../../src/app/providers/MerchantPlaceContext'
 import { AdminAssistantWorkspace, MerchantAssistantWorkspace } from '../../src/features/assistant/components/AssistantWorkspace'
-import { useAssistantDetail } from '../../src/features/assistant/model/AssistantDetailContext'
+import { useAssistantDetail, useReportAssistantPlaceResult } from '../../src/features/assistant/model/AssistantDetailContext'
 import { UnsavedChangesProvider } from '../../src/components/common/UnsavedChangesProvider'
 import { useUnsavedChanges } from '../../src/hooks/useUnsavedChanges'
 import client from '../../src/api/customAxios'
@@ -128,6 +128,8 @@ function CurrentScreen() {
   window.setDirty = setDirty
   useUnsavedChanges(dirty)
   useAssistantDetail(role === 'MERCHANT_OWNER' ? detail : null)
+  const placeId = Number(new URLSearchParams(route.search).get('placeId'))
+  useReportAssistantPlaceResult(route.key, placeId, route.pathname === '/places' && placeId ? 'ready' : null)
   return <output aria-label="검증 경로">{route.pathname}{route.search}</output>
 }
 function Fixture() {

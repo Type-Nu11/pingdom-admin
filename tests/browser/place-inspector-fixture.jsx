@@ -33,7 +33,20 @@ client.defaults.adapter = async config => {
   if (config.method !== 'get') throw new Error('Mutation forbidden in browser fixture')
   let data
   if (config.url === '/admin/places') data = { places, page: 1, limit: 10, totalCount: 2, totalPages: 1, hasNext: false }
-  else if (/^\/admin\/places\/[12]$/.test(config.url)) data = places[Number(config.url.split('/').at(-1)) - 1]
+  else if (/^\/admin\/places\/[12]$/.test(config.url)) {
+    const id = Number(config.url.split('/').at(-1))
+    const hold = window.qaHoldDetail
+    if (showAssistant && hold?.id === id) {
+      if (hold.skip > 0) hold.skip--
+      else {
+        window.qaHoldDetail = null
+        const status = await new Promise(resolve => { window.qaResolveDetail = resolve })
+        window.qaResolveDetail = null
+        if (status === 'failed') throw new Error('Synthetic detail failure')
+      }
+    }
+    data = places[id - 1]
+  }
   else throw new Error(`Unexpected fixture API: ${config.url}`)
   return { config, data, status: 200, statusText: 'OK', headers: {} }
 }

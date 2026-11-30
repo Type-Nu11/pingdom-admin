@@ -2,8 +2,8 @@ import { AdminLayout } from '../../../../app/layouts/AdminLayout'
 import * as AdminShell from '../../../../app/layouts/AdminShell.styles'
 import { MaterialIcon } from '../../../../shared/ui/MaterialIcon'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useAssistantDetail } from '../../../assistant/model/AssistantDetailContext'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAssistantDetail, useReportAssistantPlaceResult } from '../../../assistant/model/AssistantDetailContext'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AdminNotificationButton } from '../../../../components/adminNotification/AdminNotificationButton'
 import {
   PlaceOperationPanel,
@@ -73,6 +73,7 @@ function getVisiblePageNumbers(currentPage: number, totalPages: number) {
 
 function PlaceManagePage() {
   const navigate = useNavigate()
+  const { key: locationKey } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const linkedPlaceId = searchParams.get('placeId')
   const { user } = useAuth()
@@ -145,6 +146,11 @@ function PlaceManagePage() {
     ] }
   }, [placeDetail, linkedPlaceId, isDetailLoading, detailErrorMessage])
   useAssistantDetail(assistantDetail)
+  const inspectorPlaceId = selectedPlace?.id
+  const inspectorResult = inspectorPlaceId !== Number(linkedPlaceId) || isDetailLoading ? null
+    : detailErrorMessage ? 'failed'
+    : placeDetail ? (placeDetail.id === inspectorPlaceId ? 'ready' : 'failed') : null
+  useReportAssistantPlaceResult(locationKey, inspectorPlaceId, inspectorResult)
 
   useEffect(() => {
     let active = true

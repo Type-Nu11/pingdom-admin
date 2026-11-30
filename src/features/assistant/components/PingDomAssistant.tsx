@@ -4,6 +4,7 @@ import { useUnsavedNavigation } from '../../../hooks/useUnsavedChanges'
 import pingdyLogo from '../assets/pingdy.svg'
 import { AssistantTransportError, sendAssistantMessage } from '../api/assistantApi'
 import { CHAT_INPUT_LIMIT, ChatProtocolError, createLocalChatTurn, prepareUserText, runChatTurn, type ChatTurn } from '../model/chatProtocol'
+import { useAssistantPlaceResult } from '../model/AssistantDetailContext'
 import { getAssistantMenu, resolveMenuExplanation } from '../model/assistantMenus'
 import { getNoticeCountScope, isPeriodCountQuestion, readMerchantNoticeCount, unsupportedPeriodReply } from '../model/assistantOperationalReads'
 import { executeAssistantTool, getAssistantPrompt, getAssistantTools, type AssistantDetail, type AssistantRole } from '../model/assistantTools'
@@ -25,6 +26,8 @@ type NavigationTask = {
   label: string
   turnId: number
   candidate?: boolean
+  placeId?: number
+  stayOnScreen?: boolean
 }
 type DisplayTurn = ChatTurn & { id: number; movementReply?: string }
 
@@ -75,6 +78,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   const navigate = useNavigate()
   const requestNavigation = useUnsavedNavigation()
   const location = useLocation()
+  const placeResult = useAssistantPlaceResult()
   const currentLocationKey = useRef(location.key)
   const [history, setHistory] = useState<DisplayTurn[]>([])
   const [draft, setDraft] = useState('')
@@ -83,7 +87,10 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   const [error, setError] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
-  const [moving, setMoving] = useState(false)
+  const [navigationTask, setNavigationTask] = useState<NavigationTask | null>(null)
+  const moving = navigationTask !== null
+  const loadingPlaceDetail = navigationTask?.placeId !== undefined
+    && isSameScreen(navigationTask.destination, location.pathname, location.search)
   const movement = useRef<NavigationTask | null>(null)
   const inFlight = useRef<{ controller: AbortController; submittedDraft?: string } | null>(null)
   const sequence = useRef(0)
@@ -103,7 +110,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   const settleMovement = useCallback((task: NavigationTask, text: string) => {
     if (movement.current !== task) return
     movement.current = null
-    setMoving(false)
+    setNavigationTask(null)
     setHistory(previous => previous.map(turn => turn.id !== task.turnId ? turn : task.candidate
       ? { ...turn, movementReply: text } : { ...turn, text }))
   }, [])
@@ -116,11 +123,20 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   useLayoutEffect(() => {
     currentLocationKey.current = location.key
     const task = movement.current
-    if (!task || task.fromKey === location.key) return
+    if (!task || (task.fromKey === location.key && !task.stayOnScreen)) return
     const arrived = isSameScreen(task.destination, location.pathname, location.search)
-    queueMicrotask(() => settleMovement(task, arrived ? `${task.label}으로 이동했어요.`
-      : '요청한 화면으로 이동하지 못했어요.'))
-  }, [location.key, location.pathname, location.search, settleMovement])
+    let reply: string
+    if (!arrived) reply = '요청한 화면으로 이동하지 못했어요.'
+    else if (task.placeId !== undefined) {
+      if (placeResult?.locationKey !== location.key || placeResult.placeId !== task.placeId) return
+      reply = placeResult.status === 'failed' ? '장소 상세를 불러오지 못했어요. 상세 패널에서 다시 시도해주세요.'
+        : task.stayOnScreen ? `이미 ${task.label}을 보고 있어요.`
+        : `${task.label}으로 이동했어요.`
+    } else reply = `${task.label}으로 이동했어요.`
+    queueMicrotask(() => {
+      if (currentLocationKey.current === location.key) settleMovement(task, reply)
+    })
+  }, [location.key, location.pathname, location.search, navigationTask, placeResult, settleMovement])
   useLayoutEffect(() => { if (isOpen) textarea.current?.focus() }, [isOpen])
   useLayoutEffect(() => { if (optionsOpen) newChatButton.current?.focus() }, [optionsOpen])
   useLayoutEffect(() => {
@@ -171,7 +187,8 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
   function startMovement(task: NavigationTask) {
     if (movement.current) return
     movement.current = task
-    setMoving(true)
+    setNavigationTask(task)
+    if (task.stayOnScreen) return
     requestNavigation(() => {
       if (movement.current !== task) return
       const fail = () => settleMovement(task, '요청한 화면으로 이동하지 못했어요.')
@@ -221,17 +238,18 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
       const destination = destinationCount === 1 ? menu?.path ?? (place ? placePath(place.id) : undefined) : undefined
       const sameScreen = destination && isSameScreen(destination, location.pathname, location.search)
       const screenChanged = currentLocationKey.current !== location.key
-      const moves = destination && !screenChanged && !sameScreen
+      const followDestination = destination && !screenChanged && (!sameScreen || place)
       const replyText = destinationCount > 1 ? '어느 화면으로 이동할까요? 한 곳만 골라주세요.'
         : destination && screenChanged ? '다른 화면으로 이동하셔서 이 요청의 화면 이동을 건너뛰었어요.'
-        : sameScreen ? `이미 ${menu?.label ?? place?.name} 화면에 있어요.`
-        : moves ? ''
+        : followDestination ? ''
+        : sameScreen ? `이미 ${menu?.label} 화면에 있어요.`
         : placeMatch?.kind === 'choose' ? (placeMatch.hasMore ? '다른 후보도 있어요. 아래에서 고르거나 장소 이름·주소를 더 자세히 알려주세요.' : '장소가 여러 곳 나왔어요. 상세를 볼 장소를 골라주세요.')
         : answer.text
       setHistory(previous => [...previous.slice(-9), { ...answer, text: replyText, id,
         placeMatches: destinationCount === 1 ? answer.placeMatches : undefined }])
-      if (moves) {
-        startMovement({ destination, fromKey: location.key, label: place ? `${place.name} 상세 화면` : `${menu?.label} 화면`, turnId: id })
+      if (followDestination) {
+        startMovement({ destination, fromKey: location.key, label: place ? `${place.name} 상세 화면` : `${menu?.label} 화면`,
+          turnId: id, placeId: place?.id, stayOnScreen: Boolean(sameScreen) })
       }
     } catch (error) {
       if (inFlight.current === turn) {
@@ -255,10 +273,9 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
         {turn.placeMatches[0].places.map(place => <Button type="button" key={place.id} disabled={Boolean(pendingText || moving)}
           onClick={() => {
             const destination = placePath(place.id)
-            if (!isSameScreen(destination, location.pathname, location.search)) {
-              setHistory(previous => previous.map(item => item.id === turn.id ? { ...item, movementReply: undefined } : item))
-              startMovement({ destination, fromKey: location.key, label: `${place.name} 상세 화면`, turnId: turn.id, candidate: true })
-            }
+            setHistory(previous => previous.map(item => item.id === turn.id ? { ...item, movementReply: undefined } : item))
+            startMovement({ destination, fromKey: location.key, label: `${place.name} 상세 화면`, turnId: turn.id,
+              candidate: true, placeId: place.id, stayOnScreen: isSameScreen(destination, location.pathname, location.search) })
           }}>
           {place.name}<small>{place.address} · #{place.id}</small>
         </Button>)}
@@ -306,7 +323,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail }: {
             onClick={() => { void submit(example, 'suggestion') }}>{example}</Button>)}
         </StarterSuggestions>}
         {messages}
-        {(moving || visiblePending) && <Pending role="status"><TypingDots aria-hidden="true"><span /><span /><span /></TypingDots>{moving ? '이동 중' : '답변을 준비하고 있어요.'}</Pending>}
+        {(moving || visiblePending) && <Pending role="status"><TypingDots aria-hidden="true"><span /><span /><span /></TypingDots>{loadingPlaceDetail ? '장소 상세를 불러오는 중' : moving ? '이동 중' : '답변을 준비하고 있어요.'}</Pending>}
         {error && <ErrorText role="alert">{error}</ErrorText>}
       </Transcript>
       <Form onSubmit={event => { event.preventDefault(); void submit(draft) }}>

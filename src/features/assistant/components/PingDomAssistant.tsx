@@ -448,7 +448,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
         <InputLabel htmlFor={inputId}>질문</InputLabel>
         <Composer>
           <textarea ref={textarea} id={inputId} aria-describedby={hintId} maxLength={CHAT_INPUT_LIMIT} rows={1}
-            value={draft} onChange={event => setDraft(event.target.value)} readOnly={Boolean(pendingText || moving)}
+            value={draft} onChange={event => setDraft(event.target.value)} readOnly={moving}
             onKeyDown={event => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
               event.preventDefault()

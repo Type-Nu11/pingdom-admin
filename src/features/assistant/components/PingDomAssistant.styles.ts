@@ -1,5 +1,8 @@
 import styled, { css, keyframes } from 'styled-components'
-import { adminColors as c, radius, typo } from '../../../styles/theme'
+import { adminColors as c, radius, semanticColors, typo } from '../../../styles/theme'
+
+const chatAccent = semanticColors.primary.alternative
+const chatHighlightBackground = c.primaryTint
 
 const focusRing = css`
   &:focus-visible { outline: 2px solid ${c.infoText}; outline-offset: 2px; }
@@ -181,7 +184,8 @@ export const MessageBubble = styled.div<{ $sender: 'user' | 'assistant' }>`
   max-width: 88%;
   padding: 10px 12px;
   border-radius: 16px;
-  background: ${({ $sender }) => $sender === 'user' ? c.primaryTint : c.surfaceLow};
+  background: ${({ $sender }) => $sender === 'user' ? chatHighlightBackground : c.surfaceLow};
+  color: ${({ $sender }) => $sender === 'user' ? c.strongText : 'inherit'};
   ${typo.label.regular}
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -234,6 +238,13 @@ export const PlaceChoices = styled.div`
   margin-top: 10px;
   button { text-align: start; padding: 8px 10px; border-radius: 12px; }
   small { display: block; color: ${c.muted}; ${typo.caption.regular} }
+  @media (hover: hover) {
+    button:not(:disabled):hover {
+      background: ${chatHighlightBackground};
+      color: ${c.strongText};
+      small { color: inherit; }
+    }
+  }
 `
 const bounce = keyframes`
   0%, 65%, 100% { transform: translateY(0); }
@@ -246,7 +257,7 @@ export const TypingDots = styled.span`
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: ${c.primary};
+    background: ${chatAccent};
     animation: ${bounce} 950ms ease infinite;
   }
   span:nth-child(2) { animation-delay: 110ms; }
@@ -322,9 +333,9 @@ export const Composer = styled.div`
 export const SendButton = styled(IconButton)`
   block-size: var(--chat-control-size);
   border-color: transparent;
-  background: ${c.primary};
+  background: ${chatAccent};
   color: ${c.primaryText};
   @media (hover: hover) {
-    &:not(:disabled):hover { background: ${c.primary}; filter: brightness(0.94); }
+    &:not(:disabled):hover { background: color-mix(in srgb, ${chatAccent} 80%, ${c.primary}); }
   }
 `

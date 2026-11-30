@@ -35,14 +35,14 @@ function references(file) {
   return result
 }
 
-test('the 17 place-owned files have one canonical feature location, with no old shims or aggregate barrel', () => {
+test('relocated and new place-owned files have one canonical feature location, with no old shims or aggregate barrel', () => {
   assert.equal(Object.keys(moves).length, 17)
   for (const [before, after] of Object.entries(moves)) {
     assert.equal(existsSync(resolve(root, before)), false, before)
     assert.equal(existsSync(resolve(root, after)), true, after)
     assert.ok(after.startsWith(feature), after)
   }
-  assert.deepEqual(files(feature.slice(0, -1)).sort(), Object.values(moves).sort())
+  assert.deepEqual(files(feature.slice(0, -1)).sort(), [...Object.values(moves), feature + 'model/placeStatusLabels.ts'].sort())
   assert.equal(existsSync(resolve(root, feature, 'index.ts')), false)
 })
 

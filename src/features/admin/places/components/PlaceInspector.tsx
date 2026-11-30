@@ -5,24 +5,15 @@ import { AppDialog } from '../../../../components/common/AppDialog'
 import * as L from './PlaceInspector.styles'
 import type {
   AdminPlaceDetail,
-  AdminPlaceDiscoveryStatus,
   AdminPlaceItem,
   AdminPlaceOperatingStatus,
 } from '../types/adminPlace.types'
 import { getPlaceCategoryLabel } from '../../../../utils/placeCategory'
+import { DISCOVERY_STATUS_LABELS, OPERATING_STATUS_LABELS } from '../model/placeStatusLabels'
 import type { PlaceOperation } from './PlaceOperationPanel'
 import type { PlaceDataCorrectionAction } from './PlaceDataCorrectionDialog'
 import * as S from '../pages/PlaceManagePage.styles'
 
-const OPERATING_STATUS_LABELS: Record<AdminPlaceOperatingStatus, string> = {
-  OPERATING: '운영 중',
-  TEMPORARILY_CLOSED: '임시 휴업',
-  PERMANENTLY_CLOSED: '영구 폐업',
-}
-const DISCOVERY_STATUS_LABELS: Record<AdminPlaceDiscoveryStatus, string> = {
-  VISIBLE: '탐색 노출',
-  HIDDEN: '탐색 숨김',
-}
 interface PlaceInspectorProps {
   selectedPlace: AdminPlaceItem | null
   placeDetail: AdminPlaceDetail | null

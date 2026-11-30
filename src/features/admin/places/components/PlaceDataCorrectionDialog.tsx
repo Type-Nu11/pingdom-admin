@@ -18,6 +18,7 @@ export type PlaceDataCorrectionAction =
 
 interface PlaceDataCorrectionDialogProps {
   place: AdminPlaceDetail
+  initialMode?: PlaceDataCorrectionAction
   updatingAction: PlaceDataCorrectionAction | null
   errorMessages: Record<PlaceDataCorrectionAction, string>
   onClearError: (action: PlaceDataCorrectionAction) => void
@@ -107,6 +108,7 @@ function formatCoordinate(value: number) {
 
 export function PlaceDataCorrectionDialog({
   place,
+  initialMode = 'basic-information',
   updatingAction,
   errorMessages,
   onClearError,
@@ -115,7 +117,7 @@ export function PlaceDataCorrectionDialog({
   onUpdateCoordinates,
   onUpdateGeocoding,
 }: PlaceDataCorrectionDialogProps) {
-  const [mode, setMode] = useState<PlaceDataCorrectionAction>('basic-information')
+  const [mode, setMode] = useState<PlaceDataCorrectionAction>(initialMode)
   const [name, setName] = useState(place.name)
   const [category, setCategory] = useState<AdminPlaceStandardCategory | ''>(() =>
     getStandardCategory(place.category ?? place.categoryName)

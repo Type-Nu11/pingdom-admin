@@ -32,7 +32,10 @@ client.defaults.adapter = async config => {
   }
   if (config.method !== 'get') throw new Error('Mutation forbidden in browser fixture')
   let data
-  if (config.url === '/admin/places') data = { places, page: 1, limit: 10, totalCount: 2, totalPages: 1, hasNext: false }
+  if (config.url === '/admin/places') {
+    const found = config.params?.keyword ? places.filter(place => place.name.includes(config.params.keyword)) : places
+    data = { places: found, page: 1, limit: 10, totalCount: found.length, totalPages: 1, hasNext: false }
+  }
   else if (/^\/admin\/places\/[12]$/.test(config.url)) {
     const id = Number(config.url.split('/').at(-1))
     const hold = window.qaHoldDetail

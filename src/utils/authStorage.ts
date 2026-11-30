@@ -1,7 +1,7 @@
 import { AUTH_STORAGE_KEYS } from '../constants/auth'
 import { getAccessTokenSubject } from './accessTokenSubject'
 import { AuthSessionError } from './authSessionError'
-import { clearLoginReturn, getLoginReturnNotice, rememberAuthExit, type AuthExitReason } from './authReturn'
+import { clearLoginReturn, EXPIRED_LOGIN_NOTICE, getLoginReturnNotice, rememberAuthExit, type AuthExitReason } from './authReturn'
 import type { LoginResponse, RefreshTokenResponse } from '../types/auth.types'
 import type { AuthState, AuthUser } from '../app/providers/AuthContext'
 
@@ -137,7 +137,7 @@ export function saveRefreshedAuthTokens(data: RefreshTokenResponse, sessionId: s
 
 export function clearStoredAuth(notice?: string, reason: AuthExitReason = 'expired') {
   const user = getStoredAuthState()?.user ?? null
-  authSessionNotice = reason === 'logout' ? '' : notice ?? '로그인 인증이 만료되었거나 유효하지 않습니다. 다시 로그인해주세요.'
+  authSessionNotice = reason === 'logout' ? '' : notice ?? EXPIRED_LOGIN_NOTICE
   if (reason === 'logout' || user) rememberAuthExit(reason === 'logout' ? null : user, reason)
   // Non-sensitive tombstone: failed server logout must not resurrect a cookie on reload.
   const sessionId = publishControl(true)

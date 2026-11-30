@@ -167,11 +167,12 @@ try {
         return ['fontSize', 'fontWeight', 'lineHeight', 'padding', 'borderRadius', 'backgroundColor'].map(key => css[key])
       }),
       dialog.getByText('조회 결과를 확인했어요.', { exact: true }).evaluate(el => {
-        const css = getComputedStyle(el.parentElement)
+        const css = getComputedStyle(el.closest('[data-assistant-reply]').parentElement)
         return ['fontSize', 'fontWeight', 'lineHeight', 'padding', 'borderRadius', 'backgroundColor'].map(key => css[key])
       }),
     ])
     assert.deepEqual(userBubble.slice(0, -1), aiBubble.slice(0, -1), 'message typography and bubble shape match')
+    assert.equal(userBubble.at(-1), 'rgba(255, 25, 86, 0.06)', 'user messages use the category badge pink tint')
     assert.notEqual(userBubble.at(-1), aiBubble.at(-1), 'user messages have a distinct background')
     assert.deepEqual(await dialog.boundingBox(), bounds, 'messages do not resize the panel')
     assert.equal(await page.evaluate(() => window.chatRequests.length), 2)
@@ -291,6 +292,9 @@ try {
     if (role === 'admin') await suggestion.dblclick()
     else await suggestion.tap()
     await page.waitForFunction(() => typeof window.releaseHeldChat === 'function')
+    assert.equal(await question.inputValue(), '작성 중인 질문')
+    await question.fill('다음 질문 미리 작성')
+    await question.press('Enter')
     const sentBubble = dialog.locator('[role="log"] > div').and(dialog.getByText(suggestionText, { exact: true }))
     await sentBubble.evaluate(element => { window.pendingBubbleNode = element })
     assert.deepEqual(await examples.evaluateAll(buttons => buttons.map(button => button.disabled)), [true, true, true])
@@ -301,7 +305,7 @@ try {
     await dialog.getByText('추천 질문을 받았어요.').waitFor()
     assert.equal(await sentBubble.evaluate(element => element === window.pendingBubbleNode),
       true, 'the outgoing bubble stays mounted when the answer arrives')
-    assert.equal(await question.inputValue(), '작성 중인 질문')
+    assert.equal(await question.inputValue(), '다음 질문 미리 작성')
     assert.equal(await page.evaluate(() => window.chatRequests.length), beforeSuggestion + 1)
     if (role === 'admin') {
       const beforeApplicationCount = await page.evaluate(() => window.chatReads.length)
@@ -351,7 +355,14 @@ try {
       await candidates.getByRole('button', { name: /북구 2번길/ }).waitFor()
       assert.equal(await candidates.getByRole('button').count(), 2)
       assert.equal(await currentPath.textContent(), '/places?placeId=24')
-      await candidates.getByRole('button', { name: /북구 2번길/ }).click()
+      const candidate = candidates.getByRole('button', { name: /북구 2번길/ })
+      const background = button => button.evaluate(element => getComputedStyle(element).backgroundColor)
+      const rest = await background(candidate)
+      await candidate.hover()
+      assert.equal(await background(candidate), userBubble.at(-1), 'the hovered candidate uses the same pink as user messages')
+      assert.equal(await candidate.locator('small').evaluate(el => getComputedStyle(el).color), 'rgb(0, 0, 0)')
+      assert.equal(await background(candidates.getByRole('button', { name: /동구|중구/ })), rest)
+      await candidate.click()
       await expectPath('/places?placeId=62')
       await dialog.getByText('핑덤 카페 상세 화면으로 이동했어요.', { exact: true }).waitFor()
     }
@@ -407,6 +418,74 @@ try {
     await newChat.click()
     await examples.nth(2).click()
     await currentPath.filter({ hasText: role === 'admin' ? /^\/places$/ : /^\/merchant\/offers$/ }).waitFor()
+    if (role === 'merchant') {
+      await page.reload()
+      await launcher.click()
+      const loaded = page.getByLabel('화면이 불러온 매장')
+      const readsBefore = await page.evaluate(() => window.chatReads.length)
+      await send('예약 상태를 승인 대기로 바꿔줘')
+      await dialog.getByText('채팅에서는 예약 상태를 변경할 수 없어요.', { exact: true }).waitFor()
+      assert.equal(await page.evaluate(() => window.chatReads.length), readsBefore, 'a reservation edit request does not search owned stores')
+      assert.equal(await dialog.getByRole('group', { name: '전환할 매장' }).count(), 0)
+      assert.equal(await loaded.textContent(), '7')
+      await send('승인 대기 예약 몇 건이야?')
+      await dialog.getByText('4건', { exact: true }).waitFor()
+      await send('마크다운 응답 확인')
+      const markdown = dialog.locator('[data-assistant-reply]').last()
+      await markdown.getByRole('heading', { name: '매장 안내' }).waitFor()
+      assert.equal(await markdown.locator('li').count(), 2)
+      assert.equal(await markdown.locator('strong').textContent(), '전환할 매장')
+      assert.match(await markdown.textContent(), /장소 #123/)
+      assert.equal(await markdown.locator('img').count(), 0)
+      assert.doesNotMatch(await markdown.textContent(), /\*\*|###/)
+      const calls = await page.evaluate(() => window.chatRequests.length)
+      for (const [index, prompt] of ['가게 옮기고 싶어', '장소 옮기고 싶어', '내 가게들', '내 가게들 중 하나로 이동하고 싶다고'].entries()) {
+        await send(prompt)
+        const stores = dialog.getByRole('group', { name: '전환할 매장' }).nth(index)
+        await stores.waitFor()
+        assert.equal(await stores.getByRole('button').count(), 3)
+        assert.equal(await loaded.textContent(), '7')
+      }
+      await send('매장을 #99로 바꿔줘')
+      await dialog.getByText(/해당 매장을 찾지 못했어요/).waitFor()
+      assert.equal(await loaded.textContent(), '7')
+      assert.ok(!await page.evaluate(() => window.chatReads.some(read => read.url.endsWith('/99'))))
+      await send('핑덤 중앙점으로 바꿔줘')
+      const choices = dialog.getByRole('group', { name: '전환할 매장' }).nth(4)
+      const branch8 = choices.getByRole('button', { name: /합성 주소 8/ })
+      await branch8.waitFor()
+      assert.equal(await choices.getByRole('button').count(), 2)
+      assert.equal(await loaded.textContent(), '7')
+      const guard = page.getByRole('dialog', { name: '저장하지 않은 변경 사항이 있습니다' })
+      await page.evaluate(() => window.setDirty(true))
+      await branch8.click()
+      await guard.getByRole('button', { name: '계속 작성' }).click()
+      await dialog.getByText('매장 전환을 취소했어요.', { exact: true }).waitFor()
+      assert.equal(await loaded.textContent(), '7')
+      await page.evaluate(() => { window.chatOwnedPlaceIds = [7, 9] })
+      await branch8.click()
+      await dialog.getByText('현재 계정에 연결된 매장으로만 전환할 수 있어요.', { exact: true }).waitFor()
+      assert.equal(await loaded.textContent(), '7')
+      await page.evaluate(() => { window.chatOwnedPlaceIds = [7, 8, 9] })
+      await branch8.click()
+      await guard.getByRole('button', { name: '변경 버리고 이동' }).click()
+      await dialog.getByText('핑덤 중앙점 매장으로 전환했어요.', { exact: true }).waitFor()
+      assert.equal(await dialog.getByRole('group', { name: '추천 질문' }).count(), 0)
+      assert.equal(await loaded.textContent(), '8')
+      assert.equal(await currentPath.textContent(), '/initial')
+      assert.equal(await dialog.getByText('4건', { exact: true }).count(), 0)
+      assert.equal(await page.evaluate(() => window.chatRequests.length), calls)
+      await send('승인 대기 예약 몇 건이야?')
+      await dialog.getByText('11건', { exact: true }).waitFor()
+      assert.deepEqual(await page.evaluate(() => window.chatRequests.at(-2).messages),
+        [{ role: 'user', content: '승인 대기 예약 몇 건이야?' }])
+      await send('핑덤 산격점으로 바꿔줘')
+      await dialog.getByText('핑덤 산격점 매장으로 전환했어요.', { exact: true }).waitFor()
+      assert.equal(await loaded.textContent(), '7')
+      await options.click()
+      await newChat.click()
+      await dialog.getByRole('group', { name: '추천 질문' }).waitFor()
+    }
     await page.close()
   }
   for (const width of [1440, 390]) {
@@ -458,6 +537,10 @@ try {
     assert.equal(await zoomOut.evaluate(element => document.activeElement === element), true, 'closing the chat does not steal focus from the clicked control')
     await launcher.click()
     const question = dialog.getByRole('textbox', { name: '질문' })
+    await question.fill('운영 상태 보여줘')
+    await question.press('Enter')
+    await dialog.getByText('운영 상태를 확인할 장소의 상세 화면을 먼저 열어주세요.', { exact: true }).waitFor()
+    assert.equal(await map.getByRole('dialog', { name: '운영 상태 변경', exact: true }).count(), 0)
     // The first detail request resolves the typed ID; the second loads the destination panel.
     await map.evaluate(() => { window.qaHoldDetail = { id: 1, skip: 1 } })
     await question.fill('장소 #1 상세 열어줘')
@@ -485,6 +568,65 @@ try {
     await question.fill('지금 열린 장소 요약해줘')
     await question.press('Enter')
     await dialog.locator('dd').getByText('합성 주소 123', { exact: true }).waitFor()
+    const requestsBeforeStatus = await map.evaluate(() => window.qaRequests.length)
+    for (const [prompt, reply] of [
+      ['운영 상태 보여줘', '현재 열린 장소의 운영 상태: 운영 중'],
+      ['탐색 상태 보여줘', '현재 열린 장소의 탐색 상태: 탐색 노출'],
+    ]) {
+      await question.fill(prompt)
+      await question.press('Enter')
+      await dialog.getByText(reply, { exact: true }).waitFor()
+      assert.equal(await map.getByRole('dialog', { name: /^(운영|탐색) 상태 변경$/ }).count(), 0)
+    }
+    assert.equal(await map.evaluate(() => window.qaRequests.length), requestsBeforeStatus, 'showing the loaded place status neither calls the model nor fetches again')
+    const openingChecks = [
+      ['운영 상태 변경 창 켜줘', '운영 상태 변경', '운영 상태 변경 닫기'],
+      ['장소 상세 합성 장소 1의 운영 상태 상태 변경 창 켜줘', '운영 상태 변경', '운영 상태 변경 닫기'],
+    ]
+    if (width === 1440) openingChecks.push(
+      ['탐색 상태 변경 창 열어줘', '탐색 상태 변경', '탐색 상태 변경 닫기'],
+      ['영업시간 수정 창 열어줘', '영업시간 수정', '영업시간 수정 닫기'],
+      ['운영 공지 관리 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '새 공지'],
+      ['공지 수정 탭 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '공지 수정'],
+      ['공지 취소 창 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '공지 취소'],
+      ['만료 정리 탭 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '만료 정리'],
+      ['방문객 안내 정보 수정 창 열어줘', '방문객 안내 정보 수정', '방문객 안내 정보 수정 닫기'],
+      ['장소 정보 보정 창 열어줘', '합성 장소 1 정보 보정', '장소 정보 보정 닫기', '기본 정보'],
+      ['주소·좌표 수정 탭 열어줘', '합성 장소 1 정보 보정', '장소 정보 보정 닫기', '주소·좌표'],
+      ['좌표만 수정 탭 열어줘', '합성 장소 1 정보 보정', '장소 정보 보정 닫기', '좌표만'],
+      ['장소 삭제 확인창 열어줘', '장소를 삭제할까요?', null],
+    )
+    const aiCallsBefore = await map.evaluate(() => window.qaRequests.filter(request => request.url === '/ai/chat').length)
+    for (const [prompt, title, close, initialTab] of openingChecks) {
+      await question.fill(prompt)
+      await question.press('Enter')
+      const operation = map.getByRole('dialog', { name: title, exact: title !== '방문객 안내 정보 수정' })
+      await operation.waitFor({ timeout: 6000 }).catch(async error => {
+        const transcript = await map.locator('[role="log"]').textContent({ timeout: 2000 })
+        throw new Error(`${width}px, ${prompt}: ${transcript}`, { cause: error })
+      })
+      if (initialTab) assert.equal(await operation.getByRole('tab', { name: initialTab, exact: true }).getAttribute('aria-selected'), 'true')
+      if (title === '운영 상태 변경') assert.ok(await operation.getByRole('button', { name: '상태 저장', exact: true }).isDisabled())
+      if (close) await operation.getByRole('button', { name: close, exact: true }).click()
+      else {
+        assert.equal(await operation.getByRole('textbox', { name: '삭제할 장소 ID 확인' }).inputValue(), '')
+        assert.ok(await operation.getByRole('button', { name: '삭제하기', exact: true }).isDisabled())
+        await operation.getByRole('button', { name: '취소', exact: true }).click()
+      }
+      await operation.waitFor({ state: 'hidden' })
+      if (!(await dialog.isVisible())) await launcher.click()
+    }
+    if (width === 1440) {
+      await question.fill('장소 #2 운영 상태 변경 창 열어줘')
+      await question.press('Enter')
+      const operation = map.getByRole('dialog', { name: '운영 상태 변경', exact: true })
+      await operation.waitFor()
+      await selectedPlace.getByRole('heading', { name: /합성 장소 2/ }).waitFor()
+      await operation.getByRole('button', { name: '운영 상태 변경 닫기' }).click()
+      if (!(await dialog.isVisible())) await launcher.click()
+    }
+    const sent = await map.evaluate(() => window.qaRequests.filter(request => request.method !== 'get'))
+    assert.equal(sent.length, aiCallsBefore, 'opening panels does not invoke the model or send mutations')
     await question.focus()
     await map.keyboard.press('Escape')
     assert.equal(await launcher.evaluate(element => document.activeElement === element), true)
@@ -519,6 +661,14 @@ try {
   }, replyText, { polling: 'raf' })
   assert.ok((await prefix.jsonValue()).length < replyText.length)
   await panel.getByText(replyText, { exact: true }).waitFor()
+  await typingQuestion.fill('마크다운 응답 확인')
+  await typingQuestion.press('Enter')
+  await motion.waitForFunction(() => {
+    const markdown = [...document.querySelectorAll('[data-assistant-reply]')].at(-1)
+    const partial = markdown?.querySelector('strong')?.textContent
+    return partial && partial !== '전환할 매장' && '전환할 매장'.startsWith(partial) && !markdown.textContent.includes('**')
+  }, undefined, { polling: 'raf' })
+  await panel.locator('strong').filter({ hasText: /^전환할 매장$/ }).waitFor()
   await motion.evaluate(() => { window.holdNextChat = true })
   await typingQuestion.fill('취소할 질문')
   await typingQuestion.press('Enter')
@@ -528,6 +678,13 @@ try {
   await panel.getByRole('button', { name: '요청 취소', exact: true }).click()
   await panel.getByRole('button', { name: '보내기', exact: true }).waitFor()
   assert.equal(await typingQuestion.inputValue(), '취소할 질문')
+  await motion.evaluate(() => window.releaseHeldChat())
+  await motion.evaluate(() => { window.releaseHeldChat = null; window.holdNextChat = true })
+  await typingQuestion.press('Enter')
+  await motion.waitForFunction(() => typeof window.releaseHeldChat === 'function')
+  await typingQuestion.fill('취소 뒤에도 남길 새 질문')
+  await panel.getByRole('button', { name: '요청 취소', exact: true }).click()
+  assert.equal(await typingQuestion.inputValue(), '취소 뒤에도 남길 새 질문')
   await motion.evaluate(() => window.releaseHeldChat())
   await motion.close()
   console.log('PASS: desktop/mobile chat, motion preferences, chat options, fixed launcher, and map controls.')

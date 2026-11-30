@@ -8,6 +8,9 @@ const { runChatTurn } = await server.ssrLoadModule('/src/features/assistant/mode
 const { getAssistantPrompt, getAssistantTools, executeAssistantTool } = await server.ssrLoadModule('/src/features/assistant/model/assistantTools.ts')
 const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = await server.ssrLoadModule('/src/features/assistant/model/assistantMenus.ts')
 const { getNoticeCountScope, isPeriodCountQuestion } = await server.ssrLoadModule('/src/features/assistant/model/assistantOperationalReads.ts')
+const { getMerchantSwitchQuery } = await server.ssrLoadModule('/src/features/assistant/model/assistantMerchantSwitch.ts')
+const { getAssistantPlaceAction, getCurrentPlaceStatusLabel } = await server.ssrLoadModule('/src/features/assistant/model/assistantPlaceActions.ts')
+const { parseReplyMarkdown } = await server.ssrLoadModule('/src/features/assistant/model/replyMarkdown.ts')
 const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
 const { isAiProviderAuthFailure } = await server.ssrLoadModule('/src/api/aiChatPolicy.ts')
 
@@ -97,6 +100,86 @@ test('explains registered menus and the current tab without mistaking navigation
   assert.equal(explain('운영 공지 기능이고 지금 몇 건이야?'), undefined)
   assert.equal(explain('관리자 장소 관리는 뭐하는 페이지야?'), undefined)
   assert.equal(getCurrentAssistantMenu('ADMIN', '/visitor-verifications', '?tab=corrections&other=1').key, 'visitorCorrections')
+})
+
+test('recognizes administrator place panels without treating mutations or how-to questions as navigation', () => {
+  for (const [question, action, query] of [
+    ['장소 상세 호텔 인터불고 엑스코의 운영 상태 상태 변경 창 켜줘', 'operating-status', '호텔 인터불고 엑스코'],
+    ['운영 상태 변경 창 켜줘', 'operating-status', ''],
+    ['운영 상태 변경 창 보여줘', 'operating-status', ''],
+    ['운영 상태 탭 보여줘', 'operating-status', ''],
+    ['장소 #23 영업시간 수정 화면 열어줘', 'operating-schedule', '#23'],
+    ['탐색 상태 변경 창 열어줘', 'discovery-status', ''],
+    ['운영 공지 관리 열어줘', 'notice-create', ''],
+    ['공지 수정 탭으로 이동해줘', 'notice-update', ''],
+    ['공지 취소 창 열어줘', 'notice-cancel', ''],
+    ['만료 정리 탭 보여줘', 'notice-expire', ''],
+    ['관광 정보 수정 창 열어줘', 'tourist-info', ''],
+    ['장소 정보 보정 창 열어줘', 'basic-information', ''],
+    ['주소·좌표 수정 탭 열어줘', 'geocoding', ''],
+    ['좌표만 수정 탭 열어줘', 'coordinates', ''],
+    ['장소 삭제 확인창 열어줘', 'delete', ''],
+    ['지도 위치 보여줘', 'map', ''],
+  ]) {
+    const result = getAssistantPlaceAction(question)
+    assert.equal(result?.action, action, question)
+    assert.equal(result?.query, query, question)
+  }
+  for (const question of [
+    '장소 삭제해줘', '삭제해', '삭제 열어줘', '어떻게 운영 상태 변경 창 열어?', '임시 휴업으로 변경해줘', '장소 삭제 창 열지 마',
+    '운영 상태 보여줘', '운영 상태 변경 보여줘', '영업시간을 보여줘', '합성 장소 1의 탐색 상태 보여줘', '방문객 안내 정보 보여줘', '운영 공지 보여줘',
+  ]) {
+    assert.equal(getAssistantPlaceAction(question), undefined, question)
+  }
+})
+
+test('recognizes read-only status questions about the current place, not another place or an edit panel', () => {
+  assert.equal(getCurrentPlaceStatusLabel('운영 상태 보여줘'), '운영 상태')
+  assert.equal(getCurrentPlaceStatusLabel('현재 열린 장소의 탐색 상태 알려줘'), '탐색 상태')
+  assert.equal(getCurrentPlaceStatusLabel('합성 장소 2 운영 상태 보여줘'), undefined)
+  assert.equal(getCurrentPlaceStatusLabel('운영 상태 변경 창 보여줘'), undefined)
+})
+
+test('recognizes requested merchant switches without taking over menu navigation or data lookups', () => {
+  const menuNames = getAssistantMenus('MERCHANT_OWNER').map(menu => menu.label)
+  for (const [prompt, expected] of [
+    ['핑덤 중앙점으로 바꿔줘', '핑덤 중앙점'],
+    ['매장을 핑덤으로 전환해줘', '핑덤'],
+    ['매장을 용짬뽕으로 바꿔줘', '용짬뽕'],
+    ['가게를 #8로 옮겨줘', '#8'],
+    ['매장 #8로 바꿔줘', '#8'],
+    ['다른 매장으로 바꿔줘', ''],
+    ['가게 옮기고 싶어', ''],
+    ['장소 옮기고 싶어', ''],
+    ['내 가게들', ''],
+    ['내 가게들 중 하나로 이동하고 싶다고', ''],
+    ['매장 목록 보여줘', ''],
+    ['카페 라온으로 이동하고 싶어요', '카페 라온'],
+    ['이사해서 매장 주소를 바꾸고 싶어', undefined],
+    ['운영 공지로 이동하고 싶어', undefined],
+    ['내 가게로 가줘', undefined],
+    ['운영 공지로 이동해줘', undefined],
+    ['지금 매장 예약이 몇 건이야?', undefined],
+    ['예약 상태를 승인 대기로 바꿔줘', undefined],
+    ['승인 대기로 바꿔줘', undefined],
+    ['매장 운영 상태를 임시 휴업으로 바꾸고 싶어', undefined],
+    ['쿠폰을 주말 한정 매장으로 변경해줘', undefined],
+  ]) assert.equal(getMerchantSwitchQuery(prompt, menuNames), expected, prompt)
+})
+
+test('keeps model Markdown intact through the protocol and parses only supported formatting', async () => {
+  const markdown = '### 안내\n* **매장 전환**: __장소 #123__을 선택해주세요.\n> `확인`\n\n<img src="/unexpected">\n\n3. 다음 단계'
+  const done = await runChatTurn(options({
+    send: async () => reply(text(markdown)),
+  }))
+  assert.equal(done.text, markdown)
+  assert.equal(done.messages.at(-1).content[0].text, done.text)
+  const [heading, list, quote, html, steps] = parseReplyMarkdown(done.text)
+  assert.equal(heading.type, 'heading')
+  assert.deepEqual(list.items[0].filter(token => token.style === 'strong').map(token => token.value), ['매장 전환', '장소 #123'])
+  assert.equal(quote.content[0].style, 'code')
+  assert.deepEqual(html.content, [{ style: 'text', value: '<img src="/unexpected">' }])
+  assert.equal(steps.start, 3)
 })
 
 test('distinguishes supported notice counts, unspecified scope, and period counts', () => {

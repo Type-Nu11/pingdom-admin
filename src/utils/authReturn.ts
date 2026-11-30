@@ -29,8 +29,9 @@ const MERCHANT_PATHS = new Set([
   '/merchant/place-operations', '/merchant/reviews', '/merchant/verified-boost',
 ])
 const APPLICATION_PATHS = new Set(['/merchant/onboarding', '/merchant/place-application', '/merchant/place-registration'])
+export const EXPIRED_LOGIN_NOTICE = '로그인 인증이 만료됐거나 잘못됐어요. 다시 로그인해주세요.'
 const REASONS = {
-  expired: '로그인 인증이 만료되었거나 유효하지 않습니다. 다시 로그인해주세요.',
+  expired: EXPIRED_LOGIN_NOTICE,
   'session-changed': '로그인 세션이 변경되었거나 계정 정보가 일치하지 않습니다. 다시 로그인해주세요.',
 }
 

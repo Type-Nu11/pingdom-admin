@@ -2,7 +2,7 @@ import { AdminLayout } from '../../../../app/layouts/AdminLayout'
 import * as AdminShell from '../../../../app/layouts/AdminShell.styles'
 import { MaterialIcon } from '../../../../shared/ui/MaterialIcon'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useAssistantDetail, useReportAssistantPlaceResult } from '../../../assistant/model/AssistantDetailContext'
+import { useAssistantDetail, useRegisterAssistantPlaceActions, useReportAssistantPlaceResult } from '../../../assistant/model/AssistantDetailContext'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AdminNotificationButton } from '../../../../components/adminNotification/AdminNotificationButton'
 import {
@@ -24,8 +24,9 @@ import type {
   MapMarker,
 } from '../../../../components/map/map.types'
 import { isValidMapCoordinate } from '../../../../components/map/map.types'
-import { useAdminPlaceOperatingNotices } from '../hooks/useAdminPlaceOperatingNotices'
+import { useAdminPlaceOperatingNotices, type AdminPlaceNoticeAction } from '../hooks/useAdminPlaceOperatingNotices'
 import { useAdminPlaces } from '../hooks/useAdminPlaces'
+import { DISCOVERY_STATUS_LABELS, OPERATING_STATUS_LABELS } from '../model/placeStatusLabels'
 import { useAuth } from '../../../../hooks/useAuth'
 import { getPlaceCategoryLabel } from '../../../../utils/placeCategory'
 import type {
@@ -99,8 +100,10 @@ function PlaceManagePage() {
     useState<AdminPlaceDetail | null>(null)
   const [operatingNoticePlace, setOperatingNoticePlace] =
     useState<AdminPlaceDetail | null>(null)
+  const [initialNoticeAction, setInitialNoticeAction] = useState<AdminPlaceNoticeAction>('create')
   const [dataCorrectionPlace, setDataCorrectionPlace] =
     useState<AdminPlaceDetail | null>(null)
+  const [initialCorrectionMode, setInitialCorrectionMode] = useState<PlaceDataCorrectionAction>('basic-information')
   const [selectedSortParam, setSelectedSortParam] = useState(DEFAULT_PLACE_SORT_PARAM)
   const [selectedCategory, setSelectedCategory] = useState<AdminPlaceCategory | ''>('')
   const [placeSearchQuery, setPlaceSearchQuery] = useState('')
@@ -139,10 +142,14 @@ function PlaceManagePage() {
   })
   const assistantDetail = useMemo(() => {
     if (!placeDetail || !linkedPlaceId || Number(linkedPlaceId) !== placeDetail.id || isDetailLoading || detailErrorMessage) return null
-    return { role: 'ADMIN' as const, facts: [
+    const operating = placeDetail.operatingStatus
+    const discovery = placeDetail.discoveryStatus
+    return { role: 'ADMIN' as const, placeId: placeDetail.id, facts: [
       { label: '장소 이름', value: placeDetail.name },
       { label: '주소', value: placeDetail.address || '주소 정보 없음' },
       { label: '카테고리', value: getPlaceCategoryLabel(placeDetail) },
+      ...(operating && Object.hasOwn(OPERATING_STATUS_LABELS, operating) ? [{ label: '운영 상태', value: OPERATING_STATUS_LABELS[operating] }] : []),
+      ...(discovery && Object.hasOwn(DISCOVERY_STATUS_LABELS, discovery) ? [{ label: '탐색 상태', value: DISCOVERY_STATUS_LABELS[discovery] }] : []),
     ] }
   }, [placeDetail, linkedPlaceId, isDetailLoading, detailErrorMessage])
   useAssistantDetail(assistantDetail)
@@ -548,7 +555,7 @@ function PlaceManagePage() {
     setTouristInfoEditPlace(null)
   }, [updatingPlaceIds])
 
-  const handleOpenOperatingNotices = () => {
+  const openOperatingNotices = (initialAction: AdminPlaceNoticeAction = 'create') => {
     if (!placeDetail) {
       return
     }
@@ -557,6 +564,7 @@ function PlaceManagePage() {
     clearNoticeActionError('update')
     clearNoticeActionError('cancel')
     clearNoticeActionError('expire')
+    setInitialNoticeAction(initialAction)
     setOperatingNoticePlace(placeDetail)
   }
 
@@ -568,7 +576,7 @@ function PlaceManagePage() {
     setOperatingNoticePlace(null)
   }, [noticeRunningActions])
 
-  const handleOpenDataCorrection = () => {
+  const openDataCorrection = (initialMode: PlaceDataCorrectionAction = 'basic-information') => {
     if (!placeDetail || activeDataCorrectionAction) {
       return
     }
@@ -576,6 +584,7 @@ function PlaceManagePage() {
     clearUpdateErrorMessage('geocoding')
     clearUpdateErrorMessage('coordinates')
     clearUpdateErrorMessage('basic-information')
+    setInitialCorrectionMode(initialMode)
     setDataCorrectionPlace(placeDetail)
   }
 
@@ -586,6 +595,33 @@ function PlaceManagePage() {
 
     setDataCorrectionPlace(null)
   }, [activeDataCorrectionAction])
+
+  useRegisterAssistantPlaceActions((action, expectedLocationKey, expectedPlaceId) => {
+    if (expectedLocationKey !== locationKey || inspectorResult !== 'ready' || placeDetail?.id !== expectedPlaceId
+      || placeOperation || operatingNoticePlace || touristInfoEditPlace || dataCorrectionPlace || deleteConfirmPlace
+      || deletingPlaceId !== null || Object.values(updatingPlaceIds).some(id => id !== null)
+      || Object.values(noticeRunningActions).some(Boolean)) return false
+
+    switch (action) {
+      case 'operating-status':
+      case 'discovery-status':
+      case 'operating-schedule': handleOpenPlaceOperation(action); break
+      case 'notice-create': openOperatingNotices(); break
+      case 'notice-update': openOperatingNotices('update'); break
+      case 'notice-cancel': openOperatingNotices('cancel'); break
+      case 'notice-expire': openOperatingNotices('expire'); break
+      case 'tourist-info': handleOpenTouristInfo(); break
+      case 'basic-information':
+      case 'geocoding':
+      case 'coordinates': openDataCorrection(action); break
+      case 'delete': handleOpenDeleteConfirm(); break
+      case 'map':
+        if (!hasValidCoordinate(placeDetail) || !mapRef.current) return false
+        focusPlaceOnVisibleMap(placeDetail)
+        break
+    }
+    return true
+  })
 
   const handleUpdateCoordinates = useCallback(
     async (payload: AdminPlaceCoordinatesUpdateRequest) => {
@@ -763,6 +799,7 @@ function PlaceManagePage() {
       {operatingNoticePlace ? (
         <PlaceOperatingNoticeDialog
           place={operatingNoticePlace}
+          initialAction={initialNoticeAction}
           runningActions={noticeRunningActions}
           actionErrors={noticeActionErrors}
           onClearActionError={clearNoticeActionError}
@@ -777,6 +814,7 @@ function PlaceManagePage() {
       {dataCorrectionPlace ? (
         <PlaceDataCorrectionDialog
           place={dataCorrectionPlace}
+          initialMode={initialCorrectionMode}
           updatingAction={activeDataCorrectionAction}
           errorMessages={{
             'basic-information': updateErrorMessages['basic-information'],
@@ -858,8 +896,8 @@ function PlaceManagePage() {
                 onFocusMap={focusPlaceOnVisibleMap}
                 onOpenOperation={handleOpenPlaceOperation}
                 onOpenTouristInfo={handleOpenTouristInfo}
-                onOpenOperatingNotices={handleOpenOperatingNotices}
-                onOpenDataCorrection={handleOpenDataCorrection}
+                onOpenOperatingNotices={() => openOperatingNotices()}
+                onOpenDataCorrection={() => openDataCorrection()}
               />
             }
           />

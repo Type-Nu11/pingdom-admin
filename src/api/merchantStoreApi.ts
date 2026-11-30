@@ -63,8 +63,8 @@ import type {
 
 const MERCHANT_OWNER_PATH = '/merchant-owner'
 
-export async function getMerchantOwnerProfile() {
-  const { data } = await customAxios.get<MerchantOwnerProfile>(`${MERCHANT_OWNER_PATH}/me`)
+export async function getMerchantOwnerProfile(signal?: AbortSignal) {
+  const { data } = await customAxios.get<MerchantOwnerProfile>(`${MERCHANT_OWNER_PATH}/me`, signal ? { signal } : undefined)
   return data
 }
 

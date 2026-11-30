@@ -49,6 +49,7 @@ const NOTICE_SEVERITY_OPTIONS: Array<{
 
 interface PlaceOperatingNoticeDialogProps {
   place: AdminPlaceDetail
+  initialAction?: AdminPlaceNoticeAction
   runningActions: Record<AdminPlaceNoticeAction, boolean>
   actionErrors: Record<AdminPlaceNoticeAction, string>
   onClearActionError: (action: AdminPlaceNoticeAction) => void
@@ -86,6 +87,7 @@ function formatNoticeStatus(status: AdminPlaceOperatingNoticeResponse['status'])
 
 export function PlaceOperatingNoticeDialog({
   place,
+  initialAction = 'create',
   runningActions,
   actionErrors,
   onClearActionError,
@@ -95,7 +97,7 @@ export function PlaceOperatingNoticeDialog({
   onCancel,
   onExpire,
 }: PlaceOperatingNoticeDialogProps) {
-  const [action, setAction] = useState<AdminPlaceNoticeAction>('create')
+  const [action, setAction] = useState<AdminPlaceNoticeAction>(initialAction)
   const [noticeType, setNoticeType] =
     useState<AdminPlaceOperatingNoticeType>('GENERAL')
   const [severity, setSeverity] =

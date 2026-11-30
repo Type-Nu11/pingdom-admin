@@ -74,6 +74,11 @@ function LoginPage() {
 
   return (
     <S.Page>
+      {sessionNotice ? <S.SessionNotice tone="warning" onDismiss={() => {
+        // Hide the banner without losing the destination saved for the next login.
+        setSessionNotice('')
+        usernameInputRef.current?.focus({ preventScroll: true })
+      }}>{sessionNotice}</S.SessionNotice> : null}
       <S.StartShell>
         <S.BrandHeader>
           <S.BrandLogo src={`${import.meta.env.BASE_URL}pingdom-logo.png`} alt="PingDom" />
@@ -100,7 +105,6 @@ function LoginPage() {
               </S.RoleSwitch>
             ))}
           </S.RoleSwitcher>
-          {sessionNotice ? <S.SessionNotice role="status">{sessionNotice}</S.SessionNotice> : null}
           <S.Form
             onKeyDownCapture={(event) => {
               if (event.key !== 'Enter' || event.nativeEvent.isComposing) {

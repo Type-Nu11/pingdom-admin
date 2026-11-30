@@ -372,6 +372,10 @@ try {
       await dialog.getByText(/임시 휴업.*영업시간 변경/).waitFor()
       await send('전체 운영 공지 몇 건이야?')
       await dialog.getByText('현재 선택한 매장의 전체 운영 공지는 5건이에요.', { exact: true }).waitFor()
+      for (const [index, question] of ['취소된 운영 공지 총 몇 건이야?', '지금 노출되지 않는 운영 공지는 몇 건이야?'].entries()) {
+        await send(question)
+        await dialog.getByText(/다른 상태의 공지는 운영 공지 화면에서 확인해주세요/).nth(index).waitFor()
+      }
       await send('어제 운영 공지 몇 건이야?')
       await dialog.getByText(/기간을 지정한 건수는 아직/).waitFor()
       assert.equal(await page.evaluate(() => window.chatRequests.length), 0)

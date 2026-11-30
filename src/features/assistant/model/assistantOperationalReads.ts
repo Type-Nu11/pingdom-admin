@@ -66,12 +66,15 @@ export function isPeriodCountQuestion(question: string) {
 
 export const unsupportedPeriodReply = '기간을 지정한 건수는 아직 채팅에서 조회할 수 없어요. 현재 대기 건수처럼 지금 상태를 기준으로는 확인할 수 있어요.'
 
+const unsupportedNoticeCondition = /예약|예정|만료|취소|종료|비활성|미\s*노출|비\s*노출|숨김|제외|빼고|말고|아닌|않[는은]|안\s*(?:되|된|하|한|보|돼)/u
+const noticeTopic = /(?:운영|매장)\s*공지|(?:노출|활성|예정|만료|취소|종료)[^.!?\n]{0,18}공지/u
+
 export function getNoticeCountScope(question: string) {
-  if (!/(?:운영|매장)\s*공지|노출\s*중인\s*공지/u.test(question)
-    || !countQuestion.test(question) || isPeriodCountQuestion(question)) return
+  if (!noticeTopic.test(question) || !countQuestion.test(question) || isPeriodCountQuestion(question)) return
+  // A total or current-time modifier does not override an explicitly unsupported condition.
+  if (unsupportedNoticeCondition.test(question)) return 'unsupportedStatus'
   if (/노출\s*중|활성/u.test(question)) return 'activeNotices'
   if (/전체|등록된|총/u.test(question)) return 'allNotices'
-  if (/예약|예정|만료|취소|종료/u.test(question)) return 'unsupportedStatus'
   if (/지금|현재/u.test(question)) return 'activeNotices'
   return 'clarify'
 }

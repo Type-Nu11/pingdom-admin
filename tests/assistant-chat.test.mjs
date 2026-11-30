@@ -103,7 +103,15 @@ test('distinguishes supported notice counts, unspecified scope, and period count
   assert.equal(getNoticeCountScope('노출 중인 운영 공지 몇 건이야?'), 'activeNotices')
   assert.equal(getNoticeCountScope('현재 등록된 운영 공지 총 몇 개야?'), 'allNotices')
   assert.equal(getNoticeCountScope('운영 공지 몇 건이야?'), 'clarify')
-  assert.equal(getNoticeCountScope('만료된 운영 공지 몇 건이야?'), 'unsupportedStatus')
+  for (const question of [
+    '만료된 운영 공지 몇 건이야?',
+    '취소된 운영 공지 총 몇 건이야?',
+    '지금 노출되지 않는 운영 공지는 몇 건이야?',
+    '노출 안 된 공지 몇 건이야?',
+    '비활성 운영 공지는 현재 몇 개야?',
+    '노출 중인 공지를 제외하면 운영 공지가 몇 건이야?',
+  ]) assert.equal(getNoticeCountScope(question), 'unsupportedStatus', question)
+  assert.equal(getNoticeCountScope('전체 운영 공지 중 지금 노출 중인 건 몇 건이야?'), 'activeNotices')
   assert.equal(getNoticeCountScope('오늘 노출 중인 운영 공지 몇 건이야?'), undefined)
   assert.equal(isPeriodCountQuestion('지난 7일간 들어온 신청 몇 건이야?'), true)
   assert.equal(isPeriodCountQuestion('이번 주에 장사하는 방법 알려줘'), false)

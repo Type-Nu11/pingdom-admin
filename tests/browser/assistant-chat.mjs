@@ -539,6 +539,54 @@ try {
     await question.fill('지금 열린 장소 요약해줘')
     await question.press('Enter')
     await dialog.locator('dd').getByText('합성 주소 123', { exact: true }).waitFor()
+    const openingChecks = [
+      ['운영 상태 변경 창 켜줘', '운영 상태 변경', '운영 상태 변경 닫기'],
+      ['장소 상세 합성 장소 1의 운영 상태 상태 변경 창 켜줘', '운영 상태 변경', '운영 상태 변경 닫기'],
+    ]
+    if (width === 1440) openingChecks.push(
+      ['탐색 상태 변경 창 열어줘', '탐색 상태 변경', '탐색 상태 변경 닫기'],
+      ['영업시간 수정 창 열어줘', '영업시간 수정', '영업시간 수정 닫기'],
+      ['운영 공지 관리 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '새 공지'],
+      ['공지 수정 탭 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '공지 수정'],
+      ['공지 취소 창 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '공지 취소'],
+      ['만료 정리 탭 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '만료 정리'],
+      ['방문객 안내 정보 수정 창 열어줘', '방문객 안내 정보 수정', '방문객 안내 정보 수정 닫기'],
+      ['장소 정보 보정 창 열어줘', '합성 장소 1 정보 보정', '장소 정보 보정 닫기', '기본 정보'],
+      ['주소·좌표 수정 탭 열어줘', '합성 장소 1 정보 보정', '장소 정보 보정 닫기', '주소·좌표'],
+      ['좌표만 수정 탭 열어줘', '합성 장소 1 정보 보정', '장소 정보 보정 닫기', '좌표만'],
+      ['장소 삭제 확인창 열어줘', '장소를 삭제할까요?', null],
+    )
+    const aiCallsBefore = await map.evaluate(() => window.qaRequests.filter(request => request.url === '/ai/chat').length)
+    for (const [prompt, title, close, initialTab] of openingChecks) {
+      await question.fill(prompt)
+      await question.press('Enter')
+      const operation = map.getByRole('dialog', { name: title, exact: title !== '방문객 안내 정보 수정' })
+      await operation.waitFor({ timeout: 6000 }).catch(async error => {
+        const transcript = await map.locator('[role="log"]').textContent({ timeout: 2000 })
+        throw new Error(`${width}px, ${prompt}: ${transcript}`, { cause: error })
+      })
+      if (initialTab) assert.equal(await operation.getByRole('tab', { name: initialTab, exact: true }).getAttribute('aria-selected'), 'true')
+      if (title === '운영 상태 변경') assert.ok(await operation.getByRole('button', { name: '상태 저장', exact: true }).isDisabled())
+      if (close) await operation.getByRole('button', { name: close, exact: true }).click()
+      else {
+        assert.equal(await operation.getByRole('textbox', { name: '삭제할 장소 ID 확인' }).inputValue(), '')
+        assert.ok(await operation.getByRole('button', { name: '삭제하기', exact: true }).isDisabled())
+        await operation.getByRole('button', { name: '취소', exact: true }).click()
+      }
+      await operation.waitFor({ state: 'hidden' })
+      if (!(await dialog.isVisible())) await launcher.click()
+    }
+    if (width === 1440) {
+      await question.fill('장소 #2 운영 상태 변경 창 열어줘')
+      await question.press('Enter')
+      const operation = map.getByRole('dialog', { name: '운영 상태 변경', exact: true })
+      await operation.waitFor()
+      await selectedPlace.getByRole('heading', { name: /합성 장소 2/ }).waitFor()
+      await operation.getByRole('button', { name: '운영 상태 변경 닫기' }).click()
+      if (!(await dialog.isVisible())) await launcher.click()
+    }
+    const sent = await map.evaluate(() => window.qaRequests.filter(request => request.method !== 'get'))
+    assert.equal(sent.length, aiCallsBefore, 'opening panels does not invoke the model or send mutations')
     await question.focus()
     await map.keyboard.press('Escape')
     assert.equal(await launcher.evaluate(element => document.activeElement === element), true)

@@ -4,10 +4,12 @@ import { useUnsavedNavigation } from '../../../hooks/useUnsavedChanges'
 import pingdyLogo from '../assets/pingdy.svg'
 import { AssistantTransportError, sendAssistantMessage } from '../api/assistantApi'
 import { CHAT_INPUT_LIMIT, ChatProtocolError, createLocalChatTurn, prepareUserText, runChatTurn, type ChatTurn, type PlaceChoice } from '../model/chatProtocol'
-import { useAssistantPlaceResult } from '../model/AssistantDetailContext'
+import { useAssistantPlaceResult, useOpenAssistantPlaceAction } from '../model/AssistantDetailContext'
 import { getAssistantMenu, getAssistantMenus, resolveMenuExplanation } from '../model/assistantMenus'
 import { findMerchantSwitch, getMerchantSwitchQuery, readOwnedMerchantPlaceIds } from '../model/assistantMerchantSwitch'
 import { getNoticeCountScope, isPeriodCountQuestion, readMerchantNoticeCount, unsupportedPeriodReply } from '../model/assistantOperationalReads'
+import { getAssistantPlaceAction, type AssistantPlaceActionTarget } from '../model/assistantPlaceActions'
+import { findAssistantPlace } from '../model/assistantPlaces'
 import { executeAssistantTool, getAssistantPrompt, getAssistantTools, type AssistantDetail, type AssistantRole } from '../model/assistantTools'
 import { AssistantReplyText } from './AssistantReplyText'
 import {
@@ -30,8 +32,9 @@ type NavigationTask = {
   candidate?: boolean
   placeId?: number
   stayOnScreen?: boolean
+  placeAction?: AssistantPlaceActionTarget
 }
-type DisplayTurn = ChatTurn & { id: number; movementReply?: string; storeChoices?: PlaceChoice[] }
+type DisplayTurn = ChatTurn & { id: number; movementReply?: string; storeChoices?: PlaceChoice[]; placeAction?: AssistantPlaceActionTarget }
 
 function isSameScreen(destination: string, pathname: string, search: string) {
   const [path, query] = destination.split('?')
@@ -82,6 +85,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
   const requestNavigation = useUnsavedNavigation()
   const location = useLocation()
   const placeResult = useAssistantPlaceResult()
+  const openPlaceAction = useOpenAssistantPlaceAction()
   const currentLocationKey = useRef(location.key)
   const [history, setHistory] = useState<DisplayTurn[]>([])
   const [draft, setDraft] = useState('')
@@ -117,8 +121,12 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
     if (movement.current !== task) return
     movement.current = null
     setNavigationTask(null)
-    setHistory(previous => previous.map(turn => turn.id !== task.turnId ? turn : task.candidate
-      ? { ...turn, movementReply: text } : { ...turn, text }))
+    setHistory(previous => previous.map(turn => {
+      if (turn.id !== task.turnId) return turn
+      if (task.candidate) return { ...turn, movementReply: text }
+      const question = turn.messages[0]?.content
+      return task.placeAction && typeof question === 'string' ? { ...turn, ...createLocalChatTurn(question, text) } : { ...turn, text }
+    }))
   }, [])
 
   useLayoutEffect(() => () => {
@@ -130,12 +138,25 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
   useLayoutEffect(() => {
     currentLocationKey.current = location.key
     const task = movement.current
-    if (!task || (task.fromKey === location.key && !task.stayOnScreen)) return
+    if (!task || navigationTask !== task || (task.fromKey === location.key && !task.stayOnScreen)) return
     const arrived = isSameScreen(task.destination, location.pathname, location.search)
     let reply: string
     if (!arrived) reply = '요청한 화면으로 이동하지 못했어요.'
     else if (task.placeId !== undefined) {
       if (placeResult?.locationKey !== location.key || placeResult.placeId !== task.placeId) return
+      if (placeResult.status === 'ready' && task.placeAction) {
+        const { action, label } = task.placeAction
+        const placeId = task.placeId
+        queueMicrotask(() => {
+          if (currentLocationKey.current !== location.key || movement.current !== task) return
+          const opened = openPlaceAction?.(action, location.key, placeId)
+          const success = action === 'map' ? '지도에서 장소 위치를 표시했어요.'
+            : `${label}${label.endsWith('창') ? '' : ' 창'}을 열었어요.`
+          settleMovement(task, opened ? success
+            : '요청한 창을 열지 못했어요. 다른 작업이 진행 중이라면 끝난 뒤 다시 시도해주세요.')
+        })
+        return
+      }
       reply = placeResult.status === 'failed' ? '장소 상세를 불러오지 못했어요. 상세 패널에서 다시 시도해주세요.'
         : task.stayOnScreen ? `이미 ${task.label}을 보고 있어요.`
         : `${task.label}으로 이동했어요.`
@@ -143,7 +164,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
     queueMicrotask(() => {
       if (currentLocationKey.current === location.key) settleMovement(task, reply)
     })
-  }, [location.key, location.pathname, location.search, navigationTask, placeResult, settleMovement])
+  }, [location.key, location.pathname, location.search, navigationTask, openPlaceAction, placeResult, settleMovement])
   useLayoutEffect(() => { if (isOpen) textarea.current?.focus() }, [isOpen])
   useLayoutEffect(() => { if (optionsOpen) newChatButton.current?.focus() }, [optionsOpen])
   useLayoutEffect(() => {
@@ -157,7 +178,7 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
       const path = event.composedPath()
       if (options.current && !path.includes(options.current)) setOptionsOpen(false)
       if (path.includes(widget)) return
-      if ((movement.current || storeSwitch.current) && path.some(node => node instanceof Element && node.matches('[aria-modal="true"], dialog:modal'))) return
+      if (path.some(node => node instanceof Element && node.matches('[aria-modal="true"], dialog:modal'))) return
       cancel()
       setIsOpen(false)
     }
@@ -232,6 +253,11 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
   function startMovement(task: NavigationTask) {
     if (movement.current) return
     movement.current = task
+    if (task.stayOnScreen && task.placeAction) {
+      requestNavigation(() => { if (movement.current === task) setNavigationTask(task) },
+        () => settleMovement(task, '창 열기를 취소했어요.'))
+      return
+    }
     setNavigationTask(task)
     if (task.stayOnScreen) return
     requestNavigation(() => {
@@ -255,6 +281,33 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
     try {
       const { pathname, search } = location
       const signal = turn.controller.signal
+      const placeAction = role === 'ADMIN' ? getAssistantPlaceAction(text) : undefined
+      if (placeAction) {
+        const selectedId = pathname === '/places' ? Number(new URLSearchParams(search).get('placeId')) : 0
+        const typedId = /^#?\s*(\d+)$/u.exec(placeAction.query)?.[1]
+        const result = placeAction.query ? await findAssistantPlace(
+          { kind: typedId ? 'id' : 'keyword', query: typedId ?? placeAction.query }, text, signal,
+        ) : undefined
+        if (inFlight.current !== turn) return
+        const match = result?.placeMatch
+        const samePage = currentLocationKey.current === location.key
+        const placeId = match?.kind === 'open' ? match.place.id
+          : !placeAction.query && Number.isSafeInteger(selectedId) && selectedId > 0 ? selectedId : undefined
+        const reply = !samePage ? '다른 화면으로 이동해서 창 열기를 취소했어요.'
+          : placeId ? ''
+          : match?.kind === 'choose' ? '어느 장소에서 열까요? 아래 후보에서 골라주세요.'
+          : !placeAction.query ? '먼저 장소 상세를 열거나, 창을 열 장소의 이름이나 ID를 알려주세요.'
+          : result?.data.status === 'lookup_failed' ? '장소를 조회하지 못했어요. 잠시 후 다시 시도해주세요.'
+          : '장소를 찾지 못했어요. 이름이나 ID를 확인해주세요.'
+        setHistory(previous => [...previous.slice(-9), { ...createLocalChatTurn(text, reply || '창 열기를 요청했어요.'),
+          text: reply, id, placeAction, placeMatches: samePage && match?.kind === 'choose' ? [match] : undefined }])
+        if (samePage && placeId) {
+          const destination = placePath(placeId)
+          startMovement({ destination, fromKey: location.key, label: placeAction.label, turnId: id, placeId,
+            placeAction, stayOnScreen: isSameScreen(destination, pathname, search) })
+        }
+        return
+      }
       const storeQuery = role === 'MERCHANT_OWNER' && switchPlace ? getMerchantSwitchQuery(text, merchantMenuNames) : undefined
       if (storeQuery !== undefined) {
         const result = await findMerchantSwitch(storeQuery, signal)
@@ -338,7 +391,8 @@ export function PingDomAssistant({ role, selectedPlaceId, readDetail, switchPlac
             const destination = placePath(place.id)
             setHistory(previous => previous.map(item => item.id === turn.id ? { ...item, movementReply: undefined } : item))
             startMovement({ destination, fromKey: location.key, label: `${place.name} 상세 화면`, turnId: turn.id,
-              candidate: true, placeId: place.id, stayOnScreen: isSameScreen(destination, location.pathname, location.search) })
+              candidate: true, placeId: place.id, placeAction: turn.placeAction,
+              stayOnScreen: isSameScreen(destination, location.pathname, location.search) })
           }}>
           {place.name}<small>{place.address} · #{place.id}</small>
         </Button>)}

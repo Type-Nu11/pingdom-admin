@@ -9,6 +9,7 @@ const { getAssistantPrompt, getAssistantTools, executeAssistantTool } = await se
 const { getAssistantMenus, getCurrentAssistantMenu, resolveMenuExplanation } = await server.ssrLoadModule('/src/features/assistant/model/assistantMenus.ts')
 const { getNoticeCountScope, isPeriodCountQuestion } = await server.ssrLoadModule('/src/features/assistant/model/assistantOperationalReads.ts')
 const { getMerchantSwitchQuery } = await server.ssrLoadModule('/src/features/assistant/model/assistantMerchantSwitch.ts')
+const { getAssistantPlaceAction } = await server.ssrLoadModule('/src/features/assistant/model/assistantPlaceActions.ts')
 const { ADMIN_NAVIGATION_ITEMS, MERCHANT_NAVIGATION_ITEMS } = await server.ssrLoadModule('/src/components/navigation/navigationConfig.ts')
 const { isAiProviderAuthFailure } = await server.ssrLoadModule('/src/api/aiChatPolicy.ts')
 
@@ -98,6 +99,32 @@ test('explains registered menus and the current tab without mistaking navigation
   assert.equal(explain('운영 공지 기능이고 지금 몇 건이야?'), undefined)
   assert.equal(explain('관리자 장소 관리는 뭐하는 페이지야?'), undefined)
   assert.equal(getCurrentAssistantMenu('ADMIN', '/visitor-verifications', '?tab=corrections&other=1').key, 'visitorCorrections')
+})
+
+test('recognizes administrator place panels without treating mutations or how-to questions as navigation', () => {
+  for (const [question, action, query] of [
+    ['장소 상세 호텔 인터불고 엑스코의 운영 상태 상태 변경 창 켜줘', 'operating-status', '호텔 인터불고 엑스코'],
+    ['운영 상태 변경 창 켜줘', 'operating-status', ''],
+    ['장소 #23 영업시간 수정 화면 열어줘', 'operating-schedule', '#23'],
+    ['탐색 상태 변경 창 열어줘', 'discovery-status', ''],
+    ['운영 공지 관리 열어줘', 'notice-create', ''],
+    ['공지 수정 탭으로 이동해줘', 'notice-update', ''],
+    ['공지 취소 창 열어줘', 'notice-cancel', ''],
+    ['만료 정리 탭 보여줘', 'notice-expire', ''],
+    ['관광 정보 수정 창 열어줘', 'tourist-info', ''],
+    ['장소 정보 보정 창 열어줘', 'basic-information', ''],
+    ['주소·좌표 수정 탭 열어줘', 'geocoding', ''],
+    ['좌표만 수정 탭 열어줘', 'coordinates', ''],
+    ['장소 삭제 확인창 열어줘', 'delete', ''],
+    ['지도 위치 보여줘', 'map', ''],
+  ]) {
+    const result = getAssistantPlaceAction(question)
+    assert.equal(result?.action, action, question)
+    assert.equal(result?.query, query, question)
+  }
+  for (const question of ['장소 삭제해줘', '삭제해', '삭제 열어줘', '어떻게 운영 상태 변경 창 열어?', '임시 휴업으로 변경해줘', '장소 삭제 창 열지 마']) {
+    assert.equal(getAssistantPlaceAction(question), undefined, question)
+  }
 })
 
 test('recognizes requested merchant switches without taking over menu navigation or data lookups', () => {

@@ -1,7 +1,9 @@
 import { createContext, useContext, useLayoutEffect, useSyncExternalStore } from 'react'
 import type { AssistantDetail } from './assistantTools'
+import type { AssistantPlaceAction } from './assistantPlaceActions'
 
 type PlaceDetailResult = { locationKey: string; placeId: number; status: 'ready' | 'failed' }
+type OpenPlaceAction = (action: AssistantPlaceAction, locationKey: string, placeId: number) => boolean
 const noPlaceResult = () => null
 const noopSubscribe = () => () => {}
 
@@ -26,9 +28,19 @@ export function useAssistantPlaceResult() {
   return useSyncExternalStore(context?.subscribeToPlaceResult ?? noopSubscribe, context?.readPlaceResult ?? noPlaceResult, noPlaceResult)
 }
 
+export function useRegisterAssistantPlaceActions(open: OpenPlaceAction) {
+  const context = useContext(AssistantDetailContext)
+  useLayoutEffect(() => context?.registerPlaceActions(open), [context, open])
+}
+
+export function useOpenAssistantPlaceAction() {
+  return useContext(AssistantDetailContext)?.openPlaceAction
+}
+
 export function createAssistantDetailRegistry() {
   let current: { detail: AssistantDetail } | null = null
   let placeResult: PlaceDetailResult | null = null
+  let placeActions: OpenPlaceAction | null = null
   const listeners = new Set<() => void>()
   const publish = (value: PlaceDetailResult | null) => {
     placeResult = value
@@ -46,6 +58,11 @@ export function createAssistantDetailRegistry() {
       return () => { if (placeResult === result) publish(null) }
     },
     readPlaceResult: () => placeResult,
+    registerPlaceActions(open: OpenPlaceAction) {
+      placeActions = open
+      return () => { if (placeActions === open) placeActions = null }
+    },
+    openPlaceAction: (...args: Parameters<OpenPlaceAction>) => placeActions?.(...args) ?? false,
     subscribeToPlaceResult(listener: () => void) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }

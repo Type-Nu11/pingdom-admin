@@ -36,8 +36,11 @@ export async function readOwnedMerchantPlaceIds(signal: AbortSignal) {
   return [...new Set(profile.placeIds.filter(id => Number.isSafeInteger(id) && id > 0))]
 }
 
-async function readPlaceChoice(id: number): Promise<PlaceChoice> {
-  const detail = await getMerchantPlaceDetail(id)
+async function readPlaceChoice(id: number, signal: AbortSignal): Promise<PlaceChoice> {
+  const detail = await getMerchantPlaceDetail(id, signal).catch(error => {
+    signal.throwIfAborted()
+    throw error
+  })
   if (detail.id !== id || !detail.name?.trim()) throw new Error('Invalid merchant place')
   return { id, name: detail.name, address: detail.roadAddress || detail.address || detail.jibunAddress || '' }
 }
@@ -49,7 +52,7 @@ export async function findMerchantSwitch(query: string, signal: AbortSignal): Pr
   if (numeric) {
     const id = Number(numeric[1])
     if (!ids.includes(id)) return { text: '계정에 연결된 매장 중에서 해당 매장을 찾지 못했어요.' }
-    const target = await readPlaceChoice(id)
+    const target = await readPlaceChoice(id, signal)
     signal.throwIfAborted()
     return { text: '', target }
   }
@@ -58,7 +61,7 @@ export async function findMerchantSwitch(query: string, signal: AbortSignal): Pr
   // Reuse the page detail API and cap parallel lookups for accounts with many stores.
   for (let index = 0; index < ids.length; index += 6) {
     signal.throwIfAborted()
-    const results = await Promise.allSettled(ids.slice(index, index + 6).map(readPlaceChoice))
+    const results = await Promise.allSettled(ids.slice(index, index + 6).map(id => readPlaceChoice(id, signal)))
     signal.throwIfAborted()
     for (const result of results) {
       if (result.status === 'fulfilled') places.push(result.value)

@@ -116,12 +116,17 @@ export async function updateMerchantPlaceInformation(
 
 const pendingPlaceDetails = new Map<string, Promise<MerchantPlaceDetail>>()
 
-export function getMerchantPlaceDetail(placeId: number) {
+export function getMerchantPlaceDetail(placeId: number, signal?: AbortSignal) {
+  const fetchDetail = () => customAxios.get<MerchantPlaceDetail>(
+    `${MERCHANT_OWNER_PATH}/places/${placeId}`, signal ? { signal } : undefined
+  ).then(({ data }) => data)
+  // A cancellable lookup must not share the request used by the store screen.
+  if (signal) return fetchDetail()
+
   const key = `${getAuthSessionId()}:${placeId}`
   const pending = pendingPlaceDetails.get(key)
   if (pending) return pending
-  const request = customAxios.get<MerchantPlaceDetail>(`${MERCHANT_OWNER_PATH}/places/${placeId}`)
-    .then(({ data }) => data)
+  const request = fetchDetail()
     .finally(() => { if (pendingPlaceDetails.get(key) === request) pendingPlaceDetails.delete(key) })
   pendingPlaceDetails.set(key, request)
   return request

@@ -422,6 +422,12 @@ try {
       await page.reload()
       await launcher.click()
       const loaded = page.getByLabel('화면이 불러온 매장')
+      const readsBefore = await page.evaluate(() => window.chatReads.length)
+      await send('예약 상태를 승인 대기로 바꿔줘')
+      await dialog.getByText('채팅에서는 예약 상태를 변경할 수 없어요.', { exact: true }).waitFor()
+      assert.equal(await page.evaluate(() => window.chatReads.length), readsBefore, 'a reservation edit request does not search owned stores')
+      assert.equal(await dialog.getByRole('group', { name: '전환할 매장' }).count(), 0)
+      assert.equal(await loaded.textContent(), '7')
       await send('승인 대기 예약 몇 건이야?')
       await dialog.getByText('4건', { exact: true }).waitFor()
       await send('마크다운 응답 확인')
@@ -531,16 +537,16 @@ try {
     assert.equal(await zoomOut.evaluate(element => document.activeElement === element), true, 'closing the chat does not steal focus from the clicked control')
     await launcher.click()
     const question = dialog.getByRole('textbox', { name: '질문' })
+    await question.fill('운영 상태 보여줘')
+    await question.press('Enter')
+    await dialog.getByText('운영 상태를 확인할 장소의 상세 화면을 먼저 열어주세요.', { exact: true }).waitFor()
+    assert.equal(await map.getByRole('dialog', { name: '운영 상태 변경', exact: true }).count(), 0)
     // The first detail request resolves the typed ID; the second loads the destination panel.
     await map.evaluate(() => { window.qaHoldDetail = { id: 1, skip: 1 } })
     await question.fill('장소 #1 상세 열어줘')
     await question.press('Enter')
     const selectedPlace = map.locator('aside').filter({ has: map.getByRole('button', { name: '장소 상세 닫기' }) })
     const locationSuccess = dialog.getByText('합성 장소 1 상세 화면으로 이동했어요.', { exact: true })
-    await question.fill('운영 상태 보여줘')
-    await question.press('Enter')
-    await dialog.getByText('운영 상태를 확인할 장소의 상세 화면을 먼저 열어주세요.', { exact: true }).waitFor()
-    assert.equal(await map.getByRole('dialog', { name: '운영 상태 변경', exact: true }).count(), 0)
     const detailFailure = dialog.getByText('장소 상세를 불러오지 못했어요. 상세 패널에서 다시 시도해주세요.', { exact: true })
     await map.waitForFunction(() => typeof window.qaResolveDetail === 'function')
     await dialog.getByRole('status').filter({ hasText: '장소 상세를 불러오는 중' }).waitFor()
@@ -562,12 +568,6 @@ try {
     await question.fill('지금 열린 장소 요약해줘')
     await question.press('Enter')
     await dialog.locator('dd').getByText('합성 주소 123', { exact: true }).waitFor()
-    const openingChecks = [
-      ['운영 상태 변경 창 켜줘', '운영 상태 변경', '운영 상태 변경 닫기'],
-      ['장소 상세 합성 장소 1의 운영 상태 상태 변경 창 켜줘', '운영 상태 변경', '운영 상태 변경 닫기'],
-    ]
-    if (width === 1440) openingChecks.push(
-      ['탐색 상태 변경 창 열어줘', '탐색 상태 변경', '탐색 상태 변경 닫기'],
     const requestsBeforeStatus = await map.evaluate(() => window.qaRequests.length)
     for (const [prompt, reply] of [
       ['운영 상태 보여줘', '현재 열린 장소의 운영 상태: 운영 중'],
@@ -579,6 +579,12 @@ try {
       assert.equal(await map.getByRole('dialog', { name: /^(운영|탐색) 상태 변경$/ }).count(), 0)
     }
     assert.equal(await map.evaluate(() => window.qaRequests.length), requestsBeforeStatus, 'showing the loaded place status neither calls the model nor fetches again')
+    const openingChecks = [
+      ['운영 상태 변경 창 켜줘', '운영 상태 변경', '운영 상태 변경 닫기'],
+      ['장소 상세 합성 장소 1의 운영 상태 상태 변경 창 켜줘', '운영 상태 변경', '운영 상태 변경 닫기'],
+    ]
+    if (width === 1440) openingChecks.push(
+      ['탐색 상태 변경 창 열어줘', '탐색 상태 변경', '탐색 상태 변경 닫기'],
       ['영업시간 수정 창 열어줘', '영업시간 수정', '영업시간 수정 닫기'],
       ['운영 공지 관리 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '새 공지'],
       ['공지 수정 탭 열어줘', '합성 장소 1 공지 관리', '운영 공지 관리 닫기', '공지 수정'],

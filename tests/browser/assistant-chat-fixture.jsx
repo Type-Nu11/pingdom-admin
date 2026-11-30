@@ -43,6 +43,7 @@ client.defaults.adapter = async config => {
     const answer = heldReply ?? (navigation ? '요청한 화면으로 이동할게요.'
       : Array.isArray(latest) && latest.some(item => item.content.includes('"place_not_found"')) ? '장소를 찾지 못했어요.'
       : Array.isArray(latest) ? '조회 결과를 확인했어요.'
+      : latest === '예약 상태를 승인 대기로 바꿔줘' ? '채팅에서는 예약 상태를 변경할 수 없어요.'
       : latest === '마크다운 응답 확인' ? '### 매장 안내\n- **전환할 매장**을 고르세요.\n- 장소 #123도 선택할 수 있어요.\n\n<img src="/unexpected-chat-image.png">'
       : latest.includes('기다려') ? await new Promise(resolve => { window.chatRelease = () => resolve('이전 매장 답변') })
       : null)

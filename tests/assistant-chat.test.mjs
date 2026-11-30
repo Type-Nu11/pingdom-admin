@@ -145,7 +145,9 @@ test('recognizes requested merchant switches without taking over menu navigation
   for (const [prompt, expected] of [
     ['핑덤 중앙점으로 바꿔줘', '핑덤 중앙점'],
     ['매장을 핑덤으로 전환해줘', '핑덤'],
+    ['매장을 용짬뽕으로 바꿔줘', '용짬뽕'],
     ['가게를 #8로 옮겨줘', '#8'],
+    ['매장 #8로 바꿔줘', '#8'],
     ['다른 매장으로 바꿔줘', ''],
     ['가게 옮기고 싶어', ''],
     ['장소 옮기고 싶어', ''],
@@ -158,6 +160,10 @@ test('recognizes requested merchant switches without taking over menu navigation
     ['내 가게로 가줘', undefined],
     ['운영 공지로 이동해줘', undefined],
     ['지금 매장 예약이 몇 건이야?', undefined],
+    ['예약 상태를 승인 대기로 바꿔줘', undefined],
+    ['승인 대기로 바꿔줘', undefined],
+    ['매장 운영 상태를 임시 휴업으로 바꾸고 싶어', undefined],
+    ['쿠폰을 주말 한정 매장으로 변경해줘', undefined],
   ]) assert.equal(getMerchantSwitchQuery(prompt, menuNames), expected, prompt)
 })
 

@@ -14,8 +14,9 @@ import { useAdminPlaceInformationReports } from '../hooks/useAdminPlaceInformati
 import { useAdminPlaceVerification } from '../hooks/useAdminPlaceVerification'
 import { useAuth } from '../../../../hooks/useAuth'
 import * as Shell from '../../../../app/layouts/AdminShell.styles'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
 import * as S from './PlaceVerificationPage.styles'
+import * as ReviewControls from '../../../../shared/ui/admin/AdminReviewControls.styles'
 
 type VerificationTab = 'reports' | 'evidence' | 'reverification'
 
@@ -115,17 +116,17 @@ function PlaceVerificationPage() {
               </Shared.HeaderActions>
             </Shared.PageHeader>
 
-            <S.TabList as={AccessibleTabList} panelId="place-verification-panel" role="tablist" aria-label="정보 검증 작업">
-              <S.TabButton type="button" role="tab" aria-selected={activeTab === 'reports'} $active={activeTab === 'reports'} onClick={() => selectTab('reports')}><MaterialIcon aria-hidden="true">report</MaterialIcon>신고·반박</S.TabButton>
-              <S.TabButton type="button" role="tab" aria-selected={activeTab === 'evidence'} $active={activeTab === 'evidence'} onClick={() => selectTab('evidence')}><MaterialIcon aria-hidden="true">fact_check</MaterialIcon>증빙</S.TabButton>
-              <S.TabButton type="button" role="tab" aria-selected={activeTab === 'reverification'} $active={activeTab === 'reverification'} onClick={() => selectTab('reverification')}><MaterialIcon aria-hidden="true">sync_problem</MaterialIcon>재확인</S.TabButton>
-            </S.TabList>
+            <ReviewControls.TabList as={AccessibleTabList} panelId="place-verification-panel" role="tablist" aria-label="정보 검증 작업">
+              <ReviewControls.TabButton type="button" role="tab" aria-selected={activeTab === 'reports'} $active={activeTab === 'reports'} onClick={() => selectTab('reports')}><MaterialIcon aria-hidden="true">report</MaterialIcon>신고·반박</ReviewControls.TabButton>
+              <ReviewControls.TabButton type="button" role="tab" aria-selected={activeTab === 'evidence'} $active={activeTab === 'evidence'} onClick={() => selectTab('evidence')}><MaterialIcon aria-hidden="true">fact_check</MaterialIcon>증빙</ReviewControls.TabButton>
+              <ReviewControls.TabButton type="button" role="tab" aria-selected={activeTab === 'reverification'} $active={activeTab === 'reverification'} onClick={() => selectTab('reverification')}><MaterialIcon aria-hidden="true">sync_problem</MaterialIcon>재확인</ReviewControls.TabButton>
+            </ReviewControls.TabList>
             <div id="place-verification-panel" role="tabpanel" aria-labelledby={`place-verification-panel-tab-${['reports', 'evidence', 'reverification'].indexOf(activeTab)}`} tabIndex={0} style={{ display: 'flex', flexDirection: 'column', gap: 'inherit', minWidth: 0 }}>
 
             {activeTab !== 'reports' ? (
-              <S.SearchBar onSubmit={handlePlaceSearch}>
+              <ReviewControls.SearchBar onSubmit={handlePlaceSearch}>
                 <S.PlaceLookupRow>
-                <S.Field as="div">장소
+                <ReviewControls.Field as="div">장소
                     <AdminPlacePicker layout="wide" value={placeIdInput} selectedPlace={selectedPlace} disabled={verificationHook.activeAction !== null} onChange={(value, place) => {
                       requestTransition(() => {
                         setPlaceIdInput(value)
@@ -136,10 +137,10 @@ function PlaceVerificationPage() {
                         setSearchParams({ tab: activeTab }, { replace: true })
                       })
                     }} />
-                </S.Field>
+                </ReviewControls.Field>
                 <Shared.PrimaryButton type="submit" disabled={verificationHook.activeAction !== null}>장소 조회</Shared.PrimaryButton>
                 </S.PlaceLookupRow>
-              </S.SearchBar>
+              </ReviewControls.SearchBar>
             ) : null}
             {searchError ? <Shared.Notice $variant="error">{searchError}</Shared.Notice> : null}
 

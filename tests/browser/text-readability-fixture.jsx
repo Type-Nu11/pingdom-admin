@@ -11,7 +11,7 @@ import * as Surface from '../../src/features/merchant/common/components/Merchant
 import * as Workspace from '../../src/features/merchant/common/components/MerchantWorkspace.styles'
 import * as Admin from '../../src/shared/ui/admin/AdminUtilityPage.styles'
 import * as Place from '../../src/features/admin/places/pages/PlaceManagePage.styles'
-import * as Merge from '../../src/features/admin/placeMerge/pages/PlaceMergePage.styles'
+import * as Merge from '../../src/shared/ui/admin/AdminReviewWorkspace.styles'
 import * as Store from '../../src/features/merchant/store/pages/MerchantStorePage.styles'
 import * as Review from '../../src/features/admin/merchantApplications/pages/MerchantPlaceApplicationReviewPage.styles'
 

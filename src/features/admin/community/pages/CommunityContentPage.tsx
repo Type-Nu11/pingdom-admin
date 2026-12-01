@@ -6,8 +6,8 @@ import { AdminSelect } from '../../../../components/common/AdminStatusSelect'
 import { ListDetailWorkspace } from '../../../../components/common/ListDetailWorkspace'
 import { ListPane } from '../../../../components/common/ListPane'
 import { CommunityShell, CommunityContentView, CommunityPagination, QueryMessage } from '../components/CommunityShared'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as Form from '../../placeVerification/pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as Form from '../../../../shared/ui/admin/AdminReviewControls.styles'
 import * as S from '../components/Community.styles'
 
 // AdminSelect reads direct option children, so use the array rather than an option component.

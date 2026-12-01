@@ -14,6 +14,7 @@ import type {
 } from '../types/adminPlaceMerge.types'
 import * as Shell from '../../../../app/layouts/AdminShell.styles'
 import * as S from './PlaceMergePage.styles'
+import * as ReviewWorkspace from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
 
 type ConfirmationState =
   | { type: 'merge' }
@@ -92,9 +93,9 @@ function PlaceComparisonCard({
           <S.PlaceCardLabel>
             {variant === 'target' ? '유지할 장소' : '병합될 장소'}
           </S.PlaceCardLabel>
-          <S.PlaceCardTitle title={place.name}>
+          <ReviewWorkspace.PlaceCardTitle title={place.name}>
             {getPlaceName(place.name, place.address)}
-          </S.PlaceCardTitle>
+          </ReviewWorkspace.PlaceCardTitle>
         </div>
         <S.StatusTag $variant={variant}>
           {variant === 'target' ? '대표' : '후보'}
@@ -102,26 +103,26 @@ function PlaceComparisonCard({
       </S.PlaceCardHeader>
 
       <S.MetaList>
-        <S.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>장소 ID</dt>
           <dd>{place.id}</dd>
-        </S.MetaRow>
-        <S.MetaRow>
+        </ReviewWorkspace.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>주소</dt>
           <dd title={place.address}>{place.address || '주소 정보 없음'}</dd>
-        </S.MetaRow>
-        <S.MetaRow>
+        </ReviewWorkspace.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>등록자</dt>
           <dd>{getRegistrantLabel(place.registrant, place.userId)}</dd>
-        </S.MetaRow>
-        <S.MetaRow>
+        </ReviewWorkspace.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>사진 수</dt>
           <dd>{formatNumber(place.photoCount)}장</dd>
-        </S.MetaRow>
-        <S.MetaRow>
+        </ReviewWorkspace.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>좌표</dt>
           <dd>{`${place.latitude.toFixed(6)}, ${place.longitude.toFixed(6)}`}</dd>
-        </S.MetaRow>
+        </ReviewWorkspace.MetaRow>
       </S.MetaList>
     </S.PlaceCard>
   )
@@ -304,7 +305,7 @@ function PlaceMergePage() {
       </>}
       overlays={<>
         {confirmation ? (
-        <S.ModalOverlay
+        <ReviewWorkspace.ModalOverlay
           role="presentation"
           onMouseDown={() => {
             if (activeAction === null) {
@@ -312,67 +313,67 @@ function PlaceMergePage() {
             }
           }}
         >
-          <S.Modal
+          <ReviewWorkspace.Modal
             role="dialog"
             aria-modal="true"
             aria-labelledby="place-merge-confirm-title"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <S.ModalHeader>
-              <S.ModalTitle id="place-merge-confirm-title">
+            <ReviewWorkspace.ModalHeader>
+              <ReviewWorkspace.ModalTitle id="place-merge-confirm-title">
                 {confirmation.type === 'merge' ? '장소 병합 확인' : '병합 복구 확인'}
-              </S.ModalTitle>
-              <S.ModalCloseButton
+              </ReviewWorkspace.ModalTitle>
+              <ReviewWorkspace.ModalCloseButton
                 type="button"
                 aria-label="닫기"
                 disabled={activeAction !== null}
                 onClick={() => setConfirmation(null)}
               >
                 <MaterialIcon aria-hidden="true">close</MaterialIcon>
-              </S.ModalCloseButton>
-            </S.ModalHeader>
-            <S.ModalBody>
+              </ReviewWorkspace.ModalCloseButton>
+            </ReviewWorkspace.ModalHeader>
+            <ReviewWorkspace.ModalBody>
               {confirmation.type === 'merge' && targetPlace && selectedSource ? (
                 <>
-                  <S.ModalWarning>
+                  <ReviewWorkspace.ModalWarning>
                     <MaterialIcon aria-hidden="true">warning</MaterialIcon>
                     <span>
                       병합 후 후보 장소는 대표 장소로 통합됩니다. 실제 영향 범위는 서버 병합 결과와 이력에서 최종 확인해주세요.
                     </span>
-                  </S.ModalWarning>
+                  </ReviewWorkspace.ModalWarning>
                   <S.ModalSummary>
-                    <S.ModalSummaryItem>
+                    <ReviewWorkspace.ModalSummaryItem>
                       <dt>유지할 장소</dt>
                       <dd title={targetPlace.name}>
                         #{targetPlace.id} · {getPlaceName(targetPlace.name, targetPlace.address)}
                       </dd>
-                    </S.ModalSummaryItem>
-                    <S.ModalSummaryItem>
+                    </ReviewWorkspace.ModalSummaryItem>
+                    <ReviewWorkspace.ModalSummaryItem>
                       <dt>병합될 장소</dt>
                       <dd title={selectedSource.name}>
                         #{selectedSource.id} · {getPlaceName(selectedSource.name, selectedSource.address)}
                       </dd>
-                    </S.ModalSummaryItem>
+                    </ReviewWorkspace.ModalSummaryItem>
                   </S.ModalSummary>
                 </>
               ) : confirmation.type === 'restore' ? (
-                <S.ModalWarning>
+                <ReviewWorkspace.ModalWarning>
                   <MaterialIcon aria-hidden="true">restore</MaterialIcon>
                   <span>
                     병합 이력 #{confirmation.history.historyId}를 복구합니다. 복구 후에는 중복 장소 목록과 장소 관리 화면에서 결과를 확인해야 합니다.
                   </span>
-                </S.ModalWarning>
+                </ReviewWorkspace.ModalWarning>
               ) : null}
-            </S.ModalBody>
-            <S.ModalFooter>
-              <S.SecondaryButton
+            </ReviewWorkspace.ModalBody>
+            <ReviewWorkspace.ModalFooter>
+              <ReviewWorkspace.SecondaryButton
                 type="button"
                 disabled={activeAction !== null}
                 onClick={() => setConfirmation(null)}
               >
                 취소
-              </S.SecondaryButton>
-              <S.PrimaryButton
+              </ReviewWorkspace.SecondaryButton>
+              <ReviewWorkspace.PrimaryButton
                 type="button"
                 disabled={activeAction !== null}
                 onClick={
@@ -389,80 +390,80 @@ function PlaceMergePage() {
                   : confirmation.type === 'merge'
                     ? '병합 실행'
                     : '복구 실행'}
-              </S.PrimaryButton>
-            </S.ModalFooter>
-          </S.Modal>
-        </S.ModalOverlay>
+              </ReviewWorkspace.PrimaryButton>
+            </ReviewWorkspace.ModalFooter>
+          </ReviewWorkspace.Modal>
+        </ReviewWorkspace.ModalOverlay>
       ) : null}
       </>}>
 
-        <S.Content>
-          <S.PageStack>
-            <S.PageHeader>
+        <ReviewWorkspace.Content>
+          <ReviewWorkspace.PageStack>
+            <ReviewWorkspace.PageHeader>
               <div>
-                <S.Eyebrow>장소 관리 &gt; 장소 병합·복구</S.Eyebrow>
-                <S.PageTitle>장소 병합·복구</S.PageTitle>
-                <S.PageDescription>
+                <ReviewWorkspace.Eyebrow>장소 관리 &gt; 장소 병합·복구</ReviewWorkspace.Eyebrow>
+                <ReviewWorkspace.PageTitle>장소 병합·복구</ReviewWorkspace.PageTitle>
+                <ReviewWorkspace.PageDescription>
                   중복 장소를 비교해 병합하고, 병합 이력을 확인하거나 복구합니다.
-                </S.PageDescription>
+                </ReviewWorkspace.PageDescription>
               </div>
-              <S.HeaderActions>
-                <S.HeaderButton type="button" onClick={() => navigate('/places')}>
+              <ReviewWorkspace.HeaderActions>
+                <ReviewWorkspace.HeaderButton type="button" onClick={() => navigate('/places')}>
                   <MaterialIcon aria-hidden="true">arrow_back</MaterialIcon>
                   장소 관리
-                </S.HeaderButton>
-              </S.HeaderActions>
-            </S.PageHeader>
+                </ReviewWorkspace.HeaderButton>
+              </ReviewWorkspace.HeaderActions>
+            </ReviewWorkspace.PageHeader>
 
-            {errorMessage ? <S.Notice $variant="error" role="alert">{errorMessage}</S.Notice> : null}
+            {errorMessage ? <ReviewWorkspace.Notice $variant="error" role="alert">{errorMessage}</ReviewWorkspace.Notice> : null}
             {actionErrorMessage ? (
               <FeedbackMessage tone="error" onDismiss={dismissActionError}>{actionErrorMessage}</FeedbackMessage>
             ) : null}
             {actionSuccessMessage ? (
-              <S.Notice $variant="success" role="status">{actionSuccessMessage}</S.Notice>
+              <ReviewWorkspace.Notice $variant="success" role="status">{actionSuccessMessage}</ReviewWorkspace.Notice>
             ) : null}
 
             {isGroupsLoading && duplicateGroups.length === 0 ? (
-              <S.EmptyStateCard>
+              <ReviewWorkspace.EmptyStateCard>
                 <MaterialIcon aria-hidden="true">progress_activity</MaterialIcon>
                 <strong>중복 후보를 확인하는 중입니다.</strong>
-              </S.EmptyStateCard>
+              </ReviewWorkspace.EmptyStateCard>
             ) : errorMessage && !hasDuplicateGroups ? (
-              <S.EmptyStateCard>
+              <ReviewWorkspace.EmptyStateCard>
                 <MaterialIcon aria-hidden="true">error_outline</MaterialIcon>
                 <strong>중복 후보를 불러오지 못했습니다.</strong>
-                <S.SecondaryButton
+                <ReviewWorkspace.SecondaryButton
                   type="button"
                   onClick={() => void fetchDuplicateGroups()}
                 >
                   다시 시도
-                </S.SecondaryButton>
-              </S.EmptyStateCard>
+                </ReviewWorkspace.SecondaryButton>
+              </ReviewWorkspace.EmptyStateCard>
             ) : !hasDuplicateGroups ? (
-              <S.EmptyStateCard>
+              <ReviewWorkspace.EmptyStateCard>
                 <MaterialIcon aria-hidden="true">task_alt</MaterialIcon>
                 <strong>중복 장소 후보가 없습니다.</strong>
                 <p>현재 탐지된 중복 장소가 없습니다. 새로 등록된 장소가 있다면 다시 확인해보세요.</p>
                 <S.EmptyStateActions>
-                  <S.PrimaryButton type="button" onClick={handleRefresh}>
+                  <ReviewWorkspace.PrimaryButton type="button" onClick={handleRefresh}>
                     <MaterialIcon aria-hidden="true">refresh</MaterialIcon>
                     탐지 결과 새로고침
-                  </S.PrimaryButton>
+                  </ReviewWorkspace.PrimaryButton>
                 </S.EmptyStateActions>
-              </S.EmptyStateCard>
+              </ReviewWorkspace.EmptyStateCard>
             ) : (
-              <S.Workspace>
-                <S.Panel>
-                  <S.PanelHeader>
+              <ReviewWorkspace.Workspace>
+                <ReviewWorkspace.Panel>
+                  <ReviewWorkspace.PanelHeader>
                     <div>
-                      <S.PanelTitle>중복 후보</S.PanelTitle>
-                      <S.PanelDescription>
+                      <ReviewWorkspace.PanelTitle>중복 후보</ReviewWorkspace.PanelTitle>
+                      <ReviewWorkspace.PanelDescription>
                         중복 가능성이 높은 장소 묶음을 확인합니다.
-                      </S.PanelDescription>
+                      </ReviewWorkspace.PanelDescription>
                     </div>
-                    <S.PanelCount>{duplicateTotalCount.toLocaleString()}개</S.PanelCount>
-                  </S.PanelHeader>
-                  <S.ScrollArea>
+                    <ReviewWorkspace.PanelCount>{duplicateTotalCount.toLocaleString()}개</ReviewWorkspace.PanelCount>
+                  </ReviewWorkspace.PanelHeader>
+                  <ReviewWorkspace.ScrollArea>
                     <S.GroupList>
                       {duplicateGroups.map((group) => (
                         <S.GroupButton
@@ -497,7 +498,7 @@ function PlaceMergePage() {
                         </S.GroupButton>
                       ))}
                     </S.GroupList>
-                  </S.ScrollArea>
+                  </ReviewWorkspace.ScrollArea>
                   {duplicatePageInfo.totalPages > 1 ? (
                     <AdminPagination
                       page={duplicatePageInfo.page}
@@ -508,49 +509,49 @@ function PlaceMergePage() {
                       ariaLabel="중복 장소 목록 페이지"
                     />
                   ) : null}
-                </S.Panel>
+                </ReviewWorkspace.Panel>
 
                 {activeGroup ? (
-                  <S.Panel>
-                <S.PanelHeader>
+                  <ReviewWorkspace.Panel>
+                <ReviewWorkspace.PanelHeader>
                   <div>
-                    <S.PanelTitle>장소 비교 및 병합</S.PanelTitle>
-                    <S.PanelDescription>
+                    <ReviewWorkspace.PanelTitle>장소 비교 및 병합</ReviewWorkspace.PanelTitle>
+                    <ReviewWorkspace.PanelDescription>
                       유지할 장소와 병합할 장소를 비교합니다.
-                    </S.PanelDescription>
+                    </ReviewWorkspace.PanelDescription>
                   </div>
-                </S.PanelHeader>
-                <S.CompareBody>
+                </ReviewWorkspace.PanelHeader>
+                <ReviewWorkspace.CompareBody>
                   {!activeGroup ? (
-                    <S.EmptyState>
+                    <ReviewWorkspace.EmptyState>
                       <MaterialIcon aria-hidden="true">compare_arrows</MaterialIcon>
                       <strong>중복 장소를 선택해주세요.</strong>
                       <p>왼쪽 목록에서 비교할 중복 장소 그룹을 선택하면 상세 정보가 표시됩니다.</p>
-                    </S.EmptyState>
+                    </ReviewWorkspace.EmptyState>
                   ) : isDetailLoading ? (
-                    <S.EmptyState>
+                    <ReviewWorkspace.EmptyState>
                       <MaterialIcon aria-hidden="true">progress_activity</MaterialIcon>
                       <strong>후보 장소를 불러오는 중입니다.</strong>
-                    </S.EmptyState>
+                    </ReviewWorkspace.EmptyState>
                   ) : detailErrorMessage ? (
-                    <S.EmptyState>
+                    <ReviewWorkspace.EmptyState>
                       <strong>{detailErrorMessage}</strong>
-                      <S.SecondaryButton
+                      <ReviewWorkspace.SecondaryButton
                         type="button"
                         onClick={() => void fetchDuplicateDetail(activeGroup.representativePlaceId)}
                       >
                         다시 시도
-                      </S.SecondaryButton>
-                    </S.EmptyState>
+                      </ReviewWorkspace.SecondaryButton>
+                    </ReviewWorkspace.EmptyState>
                   ) : duplicateDetail && targetPlace ? (
                     <>
-                      <S.DetailNotice>
+                      <ReviewWorkspace.DetailNotice>
                         <MaterialIcon aria-hidden="true">info</MaterialIcon>
                         <div>
                           <strong>병합 대상 확인</strong>
                           병합 후 원본 장소의 연결 데이터가 대표 장소로 이동됩니다. 서버가 반환하는 병합 결과와 이력으로 처리 결과를 확인하세요.
                         </div>
-                      </S.DetailNotice>
+                      </ReviewWorkspace.DetailNotice>
 
                       <S.ComparisonGrid>
                         <PlaceComparisonCard
@@ -564,10 +565,10 @@ function PlaceMergePage() {
                           />
                         ) : (
                           <S.PlaceCard $variant="source">
-                            <S.EmptyState>
+                            <ReviewWorkspace.EmptyState>
                               <strong>병합할 후보를 선택해주세요.</strong>
                               <p>아래 후보 목록에서 원본 장소를 선택하세요.</p>
-                            </S.EmptyState>
+                            </ReviewWorkspace.EmptyState>
                           </S.PlaceCard>
                         )}
                       </S.ComparisonGrid>
@@ -578,9 +579,9 @@ function PlaceMergePage() {
                           병합 후보 {duplicateDetail.candidates.length}개
                         </S.SectionTitle>
                         {duplicateDetail.candidates.length === 0 ? (
-                          <S.EmptyState>
+                          <ReviewWorkspace.EmptyState>
                             <strong>병합 가능한 후보가 없습니다.</strong>
-                          </S.EmptyState>
+                          </ReviewWorkspace.EmptyState>
                         ) : (
                           <S.CandidateList>
                             {duplicateDetail.candidates.map((candidate) => (
@@ -615,19 +616,19 @@ function PlaceMergePage() {
                             ? `장소 #${selectedSource.id}을(를) 장소 #${targetPlace.id}에 병합합니다.`
                             : '병합할 후보 장소를 선택하면 병합 버튼이 활성화됩니다.'}
                         </S.ActionHint>
-                        <S.PrimaryButton
+                        <ReviewWorkspace.PrimaryButton
                           type="button"
                           disabled={!canMerge || activeAction !== null}
                           onClick={() => setConfirmation({ type: 'merge' })}
                         >
                           <MaterialIcon aria-hidden="true">merge_type</MaterialIcon>
                           {activeAction === 'merge' ? '병합 중' : '병합 검토'}
-                        </S.PrimaryButton>
+                        </ReviewWorkspace.PrimaryButton>
                       </S.ActionBar>
                     </>
                   ) : null}
-                </S.CompareBody>
-                  </S.Panel>
+                </ReviewWorkspace.CompareBody>
+                  </ReviewWorkspace.Panel>
                 ) : (
                   <S.SelectionPrompt>
                     <MaterialIcon aria-hidden="true">compare_arrows</MaterialIcon>
@@ -635,36 +636,36 @@ function PlaceMergePage() {
                     <p>왼쪽 목록에서 후보를 선택하면 장소 정보와 병합 대상을 확인할 수 있습니다.</p>
                   </S.SelectionPrompt>
                 )}
-              </S.Workspace>
+              </ReviewWorkspace.Workspace>
             )}
 
             {shouldShowHistoryPanel ? <S.HistoryPanel>
-              <S.PanelHeader>
+              <ReviewWorkspace.PanelHeader>
                 <div>
-                  <S.PanelTitle>병합 이력</S.PanelTitle>
-                  <S.PanelDescription>
+                  <ReviewWorkspace.PanelTitle>병합 이력</ReviewWorkspace.PanelTitle>
+                  <ReviewWorkspace.PanelDescription>
                     병합된 장소와 복구 처리 여부를 확인합니다.
-                  </S.PanelDescription>
+                  </ReviewWorkspace.PanelDescription>
                 </div>
-                <S.PanelCount>{mergeHistories.length.toLocaleString()}건</S.PanelCount>
-              </S.PanelHeader>
+                <ReviewWorkspace.PanelCount>{mergeHistories.length.toLocaleString()}건</ReviewWorkspace.PanelCount>
+              </ReviewWorkspace.PanelHeader>
               {isHistoriesLoading && mergeHistories.length === 0 ? (
-                <S.EmptyState>
+                <ReviewWorkspace.EmptyState>
                   <MaterialIcon aria-hidden="true">progress_activity</MaterialIcon>
                   <strong>병합 이력을 불러오는 중입니다.</strong>
-                </S.EmptyState>
+                </ReviewWorkspace.EmptyState>
               ) : historyErrorMessage ? (
-                <S.EmptyState>
+                <ReviewWorkspace.EmptyState>
                   <strong>{historyErrorMessage}</strong>
-                  <S.SecondaryButton type="button" onClick={() => void fetchMergeHistories()}>
+                  <ReviewWorkspace.SecondaryButton type="button" onClick={() => void fetchMergeHistories()}>
                     다시 시도
-                  </S.SecondaryButton>
-                </S.EmptyState>
+                  </ReviewWorkspace.SecondaryButton>
+                </ReviewWorkspace.EmptyState>
               ) : mergeHistories.length === 0 ? (
-                <S.EmptyState>
+                <ReviewWorkspace.EmptyState>
                   <MaterialIcon aria-hidden="true">history</MaterialIcon>
                   <strong>병합 이력이 없습니다.</strong>
-                </S.EmptyState>
+                </ReviewWorkspace.EmptyState>
               ) : (
                 <S.HistoryList>
                   {mergeHistories.map((history) => (
@@ -685,7 +686,7 @@ function PlaceMergePage() {
                         <S.StatusTag $variant={history.restored ? 'target' : 'warning'}>
                           {history.restored ? '복구됨' : '병합됨'}
                         </S.StatusTag>
-                        <S.SecondaryButton
+                        <ReviewWorkspace.SecondaryButton
                           type="button"
                           disabled={
                             history.restored || activeAction !== null
@@ -694,15 +695,15 @@ function PlaceMergePage() {
                         >
                           <MaterialIcon aria-hidden="true">restore</MaterialIcon>
                           {activeAction === 'restore' ? '복구 중' : '복구'}
-                        </S.SecondaryButton>
+                        </ReviewWorkspace.SecondaryButton>
                       </S.HistoryActions>
                     </S.HistoryItem>
                   ))}
                 </S.HistoryList>
               )}
             </S.HistoryPanel> : null}
-          </S.PageStack>
-        </S.Content>
+          </ReviewWorkspace.PageStack>
+        </ReviewWorkspace.Content>
       </AdminLayout>
   )
 }

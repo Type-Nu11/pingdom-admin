@@ -25,8 +25,8 @@ import type {
 } from '../types/adminMerchantPlaceApplication.types'
 import type { MerchantPlaceApplicationNewPlace } from '../../../merchant/placeApplication/types/merchantPlaceApplication.types'
 import * as Shell from '../../../../app/layouts/AdminShell.styles'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as Form from '../../placeVerification/pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as Form from '../../../../shared/ui/admin/AdminReviewControls.styles'
 import * as S from './MerchantPlaceApplicationReviewPage.styles'
 
 const TYPE_LABELS: Record<MerchantPlaceApplicationType, string> = {

@@ -241,7 +241,7 @@
         },
         {
           "clause": "{ SecondaryButton }",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         }
       ]
     },
@@ -338,11 +338,11 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as S",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         },
         {
           "clause": "* as ReviewUI",
@@ -419,11 +419,11 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as S",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         }
       ]
     },
@@ -440,7 +440,7 @@
         },
         {
           "clause": "* as Form",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         },
         {
           "clause": "{ PageContent, PageStack }",
@@ -541,11 +541,11 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as Form",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         },
         {
           "clause": "* as S",

@@ -20,6 +20,7 @@ import type {
 } from '../types/adminPlaceMerge.types'
 import * as Shell from '../../places/pages/PlaceManagePage.styles'
 import * as S from './PlaceMergePage.styles'
+import * as ReviewWorkspace from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
 
 const STATUS_OPTIONS: Array<{
   value: AdminPlaceDuplicateCandidateStatus
@@ -71,33 +72,33 @@ function PlaceDetailCard({
       <S.PlaceCardHeader>
         <div>
           <S.PlaceCardLabel>{label}</S.PlaceCardLabel>
-          <S.PlaceCardTitle title={place.name}>{place.name}</S.PlaceCardTitle>
+          <ReviewWorkspace.PlaceCardTitle title={place.name}>{place.name}</ReviewWorkspace.PlaceCardTitle>
         </div>
         <S.StatusTag $variant={selected ? 'target' : 'source'}>
           {selected ? '병합 후 유지' : `장소 #${place.id}`}
         </S.StatusTag>
       </S.PlaceCardHeader>
       <S.MetaList>
-        <S.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>장소 ID</dt>
           <dd>{place.id}</dd>
-        </S.MetaRow>
-        <S.MetaRow>
+        </ReviewWorkspace.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>주소</dt>
           <dd title={place.address}>{place.address || '주소 정보 없음'}</dd>
-        </S.MetaRow>
-        <S.MetaRow>
+        </ReviewWorkspace.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>등록자</dt>
           <dd>{place.username || `사용자 ID ${place.userId}`}</dd>
-        </S.MetaRow>
-        <S.MetaRow>
+        </ReviewWorkspace.MetaRow>
+        <ReviewWorkspace.MetaRow>
           <dt>좌표</dt>
           <dd>{`${place.latitude.toFixed(6)}, ${place.longitude.toFixed(6)}`}</dd>
-        </S.MetaRow>
+        </ReviewWorkspace.MetaRow>
       </S.MetaList>
-      <S.SecondaryButton type="button" disabled={selected} onClick={onSelect}>
+      <ReviewWorkspace.SecondaryButton type="button" disabled={selected} onClick={onSelect}>
         {selected ? '유지 장소로 선택됨' : '이 장소 유지'}
-      </S.SecondaryButton>
+      </ReviewWorkspace.SecondaryButton>
     </S.PlaceCard>
   )
 }
@@ -316,22 +317,22 @@ function PlaceDuplicateCandidatePage() {
       </>}
       overlays={<>
         {dialogState && candidateDetail ? (
-        <S.ModalOverlay role="presentation" onMouseDown={closeDialog}>
-          <S.Modal role="dialog" aria-modal="true" aria-labelledby="duplicate-review-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
-            <S.ModalHeader>
-              <S.ModalTitle id="duplicate-review-dialog-title">
+        <ReviewWorkspace.ModalOverlay role="presentation" onMouseDown={closeDialog}>
+          <ReviewWorkspace.Modal role="dialog" aria-modal="true" aria-labelledby="duplicate-review-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
+            <ReviewWorkspace.ModalHeader>
+              <ReviewWorkspace.ModalTitle id="duplicate-review-dialog-title">
                 {dialogState === 'confirm' ? '중복 후보 확정' : dialogState === 'reject' ? '중복 후보 거절' : '확정 후보 병합'}
-              </S.ModalTitle>
-              <S.ModalCloseButton ref={dialogCloseButtonRef} type="button" aria-label="닫기" disabled={activeAction !== null} onClick={closeDialog}>
+              </ReviewWorkspace.ModalTitle>
+              <ReviewWorkspace.ModalCloseButton ref={dialogCloseButtonRef} type="button" aria-label="닫기" disabled={activeAction !== null} onClick={closeDialog}>
                 <MaterialIcon aria-hidden="true">close</MaterialIcon>
-              </S.ModalCloseButton>
-            </S.ModalHeader>
-            <S.ModalBody>
+              </ReviewWorkspace.ModalCloseButton>
+            </ReviewWorkspace.ModalHeader>
+            <ReviewWorkspace.ModalBody>
               {dialogState === 'merge' ? (
                 <>
-                  <S.ModalWarning>
+                  <ReviewWorkspace.ModalWarning>
                     병합 후 유지 장소 #{targetPlaceId}. 다른 장소의 연결 데이터가 이동하며 병합 이력이 생성됩니다.
-                  </S.ModalWarning>
+                  </ReviewWorkspace.ModalWarning>
                   <Shell.OperatingCheckLabel>
                     <input type="checkbox" checked={hasConfirmedMerge} disabled={activeAction !== null} onChange={(event) => { setHasConfirmedMerge(event.target.checked); setFormError(''); dismissActionError() }} />
                     <span>두 장소의 기본 정보와 유지 대상을 확인했습니다.</span>
@@ -345,41 +346,41 @@ function PlaceDuplicateCandidatePage() {
                 </Shell.OperatingFormField>
               )}
               {formError || actionErrorMessage ? <FeedbackMessage tone="error" onDismiss={() => { setFormError(''); dismissActionError() }}>{formError || actionErrorMessage}</FeedbackMessage> : null}
-            </S.ModalBody>
-            <S.ModalFooter>
-              <S.SecondaryButton type="button" disabled={activeAction !== null} onClick={closeDialog}>취소</S.SecondaryButton>
-              <S.PrimaryButton type="button" disabled={activeAction !== null} onClick={() => void handleSubmitAction()}>
+            </ReviewWorkspace.ModalBody>
+            <ReviewWorkspace.ModalFooter>
+              <ReviewWorkspace.SecondaryButton type="button" disabled={activeAction !== null} onClick={closeDialog}>취소</ReviewWorkspace.SecondaryButton>
+              <ReviewWorkspace.PrimaryButton type="button" disabled={activeAction !== null} onClick={() => void handleSubmitAction()}>
                 {activeAction ? '처리 중' : dialogState === 'confirm' ? '중복 확정' : dialogState === 'reject' ? '중복 아님으로 처리' : '병합 실행'}
-              </S.PrimaryButton>
-            </S.ModalFooter>
-          </S.Modal>
-        </S.ModalOverlay>
+              </ReviewWorkspace.PrimaryButton>
+            </ReviewWorkspace.ModalFooter>
+          </ReviewWorkspace.Modal>
+        </ReviewWorkspace.ModalOverlay>
       ) : null}
       </>}>
 
-        <S.Content>
-          <S.PageStack>
-            <S.PageHeader>
+        <ReviewWorkspace.Content>
+          <ReviewWorkspace.PageStack>
+            <ReviewWorkspace.PageHeader>
               <div>
-                <S.Eyebrow>장소 관리 &gt; 중복 후보 검토</S.Eyebrow>
-                <S.PageTitle>중복 후보 검토</S.PageTitle>
-                <S.PageDescription>
+                <ReviewWorkspace.Eyebrow>장소 관리 &gt; 중복 후보 검토</ReviewWorkspace.Eyebrow>
+                <ReviewWorkspace.PageTitle>중복 후보 검토</ReviewWorkspace.PageTitle>
+                <ReviewWorkspace.PageDescription>
                   서버가 탐지한 두 장소를 비교해 중복 여부를 판정하고, 확정된 후보만
                   병합합니다.
-                </S.PageDescription>
+                </ReviewWorkspace.PageDescription>
               </div>
-              <S.HeaderActions>
-                <S.HeaderButton type="button" onClick={() => navigate('/places/duplicates')}>
+              <ReviewWorkspace.HeaderActions>
+                <ReviewWorkspace.HeaderButton type="button" onClick={() => navigate('/places/duplicates')}>
                   장소 병합·복구
-                </S.HeaderButton>
-                <S.HeaderButton type="button" onClick={() => navigate('/places')}>
+                </ReviewWorkspace.HeaderButton>
+                <ReviewWorkspace.HeaderButton type="button" onClick={() => navigate('/places')}>
                   장소 관리
-                </S.HeaderButton>
-              </S.HeaderActions>
-            </S.PageHeader>
+                </ReviewWorkspace.HeaderButton>
+              </ReviewWorkspace.HeaderActions>
+            </ReviewWorkspace.PageHeader>
 
             {actionErrorMessage ? <FeedbackMessage tone="error" onDismiss={dismissActionError}>{actionErrorMessage}</FeedbackMessage> : null}
-            {actionSuccessMessage ? <S.Notice $variant="success" role="status">{actionSuccessMessage}</S.Notice> : null}
+            {actionSuccessMessage ? <ReviewWorkspace.Notice $variant="success" role="status">{actionSuccessMessage}</ReviewWorkspace.Notice> : null}
 
             <AdminStatusFilter
               label="검토 상태"
@@ -400,25 +401,25 @@ function PlaceDuplicateCandidatePage() {
               ))}
             </AdminStatusFilter>
 
-            {errorMessage ? <S.Notice $variant="error" role="alert">{errorMessage}</S.Notice> : null}
+            {errorMessage ? <ReviewWorkspace.Notice $variant="error" role="alert">{errorMessage}</ReviewWorkspace.Notice> : null}
             {isLoading && candidates.length === 0 ? (
-              <S.EmptyStateCard><strong>중복 후보를 불러오는 중입니다.</strong></S.EmptyStateCard>
+              <ReviewWorkspace.EmptyStateCard><strong>중복 후보를 불러오는 중입니다.</strong></ReviewWorkspace.EmptyStateCard>
             ) : !errorMessage && candidates.length === 0 ? (
-              <S.EmptyStateCard>
+              <ReviewWorkspace.EmptyStateCard>
                 <MaterialIcon aria-hidden="true">task_alt</MaterialIcon>
                 <strong>{getStatusLabel(status)} 후보가 없습니다.</strong>
-              </S.EmptyStateCard>
+              </ReviewWorkspace.EmptyStateCard>
             ) : (
-              <S.Workspace>
-                <S.Panel>
-                  <S.PanelHeader>
+              <ReviewWorkspace.Workspace>
+                <ReviewWorkspace.Panel>
+                  <ReviewWorkspace.PanelHeader>
                     <div>
-                      <S.PanelTitle>{getStatusLabel(status)} 후보</S.PanelTitle>
-                      <S.PanelDescription>후보를 선택해 두 장소를 비교합니다.</S.PanelDescription>
+                      <ReviewWorkspace.PanelTitle>{getStatusLabel(status)} 후보</ReviewWorkspace.PanelTitle>
+                      <ReviewWorkspace.PanelDescription>후보를 선택해 두 장소를 비교합니다.</ReviewWorkspace.PanelDescription>
                     </div>
-                    <S.PanelCount>{totalCount.toLocaleString()}건</S.PanelCount>
-                  </S.PanelHeader>
-                  <S.ScrollArea>
+                    <ReviewWorkspace.PanelCount>{totalCount.toLocaleString()}건</ReviewWorkspace.PanelCount>
+                  </ReviewWorkspace.PanelHeader>
+                  <ReviewWorkspace.ScrollArea>
                     <S.GroupList>
                       {candidates.map((candidate) => (
                         <S.GroupButton
@@ -439,7 +440,7 @@ function PlaceDuplicateCandidatePage() {
                         </S.GroupButton>
                       ))}
                     </S.GroupList>
-                  </S.ScrollArea>
+                  </ReviewWorkspace.ScrollArea>
                   {pageInfo.totalPages > 1 ? (
                     <AdminPagination
                       page={pageInfo.page}
@@ -450,69 +451,69 @@ function PlaceDuplicateCandidatePage() {
                       ariaLabel="중복 후보 목록 페이지"
                     />
                   ) : null}
-                </S.Panel>
+                </ReviewWorkspace.Panel>
 
-                <S.Panel>
-                  <S.PanelHeader>
+                <ReviewWorkspace.Panel>
+                  <ReviewWorkspace.PanelHeader>
                     <div>
-                      <S.PanelTitle>후보 비교 및 판정</S.PanelTitle>
-                      <S.PanelDescription>장소 상세와 탐지 근거를 확인합니다.</S.PanelDescription>
+                      <ReviewWorkspace.PanelTitle>후보 비교 및 판정</ReviewWorkspace.PanelTitle>
+                      <ReviewWorkspace.PanelDescription>장소 상세와 탐지 근거를 확인합니다.</ReviewWorkspace.PanelDescription>
                     </div>
-                  </S.PanelHeader>
-                  <S.CompareBody>
+                  </ReviewWorkspace.PanelHeader>
+                  <ReviewWorkspace.CompareBody>
                     {!selectedCandidateId ? (
-                      <S.EmptyState><strong>검토할 후보를 선택해주세요.</strong></S.EmptyState>
+                      <ReviewWorkspace.EmptyState><strong>검토할 후보를 선택해주세요.</strong></ReviewWorkspace.EmptyState>
                     ) : isDetailLoading || isPlacesLoading ? (
-                      <S.EmptyState><strong>후보 장소를 불러오는 중입니다.</strong></S.EmptyState>
+                      <ReviewWorkspace.EmptyState><strong>후보 장소를 불러오는 중입니다.</strong></ReviewWorkspace.EmptyState>
                     ) : detailErrorMessage || placesErrorMessage ? (
-                      <S.EmptyState>
+                      <ReviewWorkspace.EmptyState>
                         <strong>{detailErrorMessage || placesErrorMessage}</strong>
-                        <S.SecondaryButton type="button" onClick={() => void fetchCandidateDetail(selectedCandidateId)}>
+                        <ReviewWorkspace.SecondaryButton type="button" onClick={() => void fetchCandidateDetail(selectedCandidateId)}>
                           다시 시도
-                        </S.SecondaryButton>
-                      </S.EmptyState>
+                        </ReviewWorkspace.SecondaryButton>
+                      </ReviewWorkspace.EmptyState>
                     ) : candidateDetail && leftPlace && rightPlace ? (
                       <>
-                        <S.DetailNotice>
+                        <ReviewWorkspace.DetailNotice>
                           <MaterialIcon aria-hidden="true">info</MaterialIcon>
                           <div>
                             <strong>{candidateDetail.matchReason}</strong>
                             신뢰도 {getConfidenceLabel(candidateDetail.confidenceScore)} · 거리 {candidateDetail.distanceMeters.toLocaleString()}m · 탐지 {formatDate(candidateDetail.detectedAt)}
                           </div>
-                        </S.DetailNotice>
+                        </ReviewWorkspace.DetailNotice>
                         <S.ComparisonGrid>
                           <PlaceDetailCard place={leftPlace} label="왼쪽 장소" selected={targetPlaceId === leftPlace.id} onSelect={() => setTargetPlaceId(leftPlace.id)} />
                           <PlaceDetailCard place={rightPlace} label="오른쪽 장소" selected={targetPlaceId === rightPlace.id} onSelect={() => setTargetPlaceId(rightPlace.id)} />
                         </S.ComparisonGrid>
                         {candidateDetail.reviewNote ? (
-                          <S.Notice $variant="success" role="status">판정 메모: {candidateDetail.reviewNote}</S.Notice>
+                          <ReviewWorkspace.Notice $variant="success" role="status">판정 메모: {candidateDetail.reviewNote}</ReviewWorkspace.Notice>
                         ) : null}
                         <S.ActionBar>
                           <S.ActionHint>
                             현재 상태: {getStatusLabel(candidateDetail.status)}
                           </S.ActionHint>
-                          <S.HeaderActions>
+                          <ReviewWorkspace.HeaderActions>
                             {candidateDetail.status === 'PENDING' ? (
                               <>
-                                <S.SecondaryButton type="button" disabled={activeAction !== null} onClick={() => openDialog('reject')}>중복 아님</S.SecondaryButton>
-                                <S.PrimaryButton type="button" disabled={activeAction !== null} onClick={() => openDialog('confirm')}>중복 확정</S.PrimaryButton>
+                                <ReviewWorkspace.SecondaryButton type="button" disabled={activeAction !== null} onClick={() => openDialog('reject')}>중복 아님</ReviewWorkspace.SecondaryButton>
+                                <ReviewWorkspace.PrimaryButton type="button" disabled={activeAction !== null} onClick={() => openDialog('confirm')}>중복 확정</ReviewWorkspace.PrimaryButton>
                               </>
                             ) : candidateDetail.status === 'CONFIRMED' ? (
-                              <S.PrimaryButton type="button" disabled={activeAction !== null} onClick={() => openDialog('merge')}>
+                              <ReviewWorkspace.PrimaryButton type="button" disabled={activeAction !== null} onClick={() => openDialog('merge')}>
                                 <MaterialIcon aria-hidden="true">merge_type</MaterialIcon>
                                 병합 검토
-                              </S.PrimaryButton>
+                              </ReviewWorkspace.PrimaryButton>
                             ) : null}
-                          </S.HeaderActions>
+                          </ReviewWorkspace.HeaderActions>
                         </S.ActionBar>
                       </>
                     ) : null}
-                  </S.CompareBody>
-                </S.Panel>
-              </S.Workspace>
+                  </ReviewWorkspace.CompareBody>
+                </ReviewWorkspace.Panel>
+              </ReviewWorkspace.Workspace>
             )}
-          </S.PageStack>
-        </S.Content>
+          </ReviewWorkspace.PageStack>
+        </ReviewWorkspace.Content>
       </AdminLayout>
   )
 }

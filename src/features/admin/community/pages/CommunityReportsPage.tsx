@@ -11,8 +11,8 @@ import { FeedbackMessage } from '../../../../components/common/FeedbackMessage'
 import { ListDetailWorkspace } from '../../../../components/common/ListDetailWorkspace'
 import { ListPane } from '../../../../components/common/ListPane'
 import { CommunityShell, CommunityContentView, CommunityPagination, QueryMessage } from '../components/CommunityShared'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as Form from '../../placeVerification/pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as Form from '../../../../shared/ui/admin/AdminReviewControls.styles'
 import * as S from '../components/Community.styles'
 
 export default function CommunityReportsPage() {

@@ -12,8 +12,8 @@ import { TrustScoreOperationDialog } from "../components/TrustScoreOperationDial
 import { ACTIONS, TRIGGERS, int } from "../model/trustScoreDialog";
 import { useAuth } from "../../../../hooks/useAuth";
 import * as Shell from "../../../../app/layouts/AdminShell.styles";
-import * as Shared from "../../placeMerge/pages/PlaceMergePage.styles";
-import * as S from "../../placeVerification/pages/PlaceVerificationPage.styles";
+import * as Shared from "../../../../shared/ui/admin/AdminReviewWorkspace.styles";
+import * as S from "../../../../shared/ui/admin/AdminReviewControls.styles";
 
 type Tab = "reporter" | "anomalies" | "rules";
 function formatDate(value?: string | null) {

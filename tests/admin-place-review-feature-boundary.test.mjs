@@ -57,7 +57,7 @@ for (const [file, expected] of Object.entries(baseline.files)) test(`${file}: no
   })), expected.imports)
 })
 
-test('router, read-only adapters and legacy style consumers match the recorded dependency set', () => {
+test('only the recorded router routes and read-only adapters consume these features', () => {
   const observed = []
   for (const file of files('src')) for (const target of references(file)) {
     const feature = features.find(prefix => target.startsWith(prefix))

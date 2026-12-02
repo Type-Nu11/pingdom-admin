@@ -9,8 +9,8 @@ import { useAdminVerifiedBoostProducts } from '../hooks/useAdminVerifiedBoostPro
 import { useAuth } from '../../../../hooks/useAuth'
 import type { VerifiedBoostProductStatus } from '../types/adminVerifiedBoostProduct.types'
 import * as Shell from '../../../../app/layouts/AdminShell.styles'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as S from '../../placeVerification/pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as S from '../../../../shared/ui/admin/AdminReviewControls.styles'
 
 type Dialog = 'create' | 'activate' | 'deactivate' | null
 const STATUS: Record<VerifiedBoostProductStatus, string> = {

@@ -9,8 +9,8 @@ import { useAuth } from '../../../../hooks/useAuth'
 import { communityDate } from '../model/community'
 import type { AdminCommunityPost, AdminCommunityComment, CommunityPage } from '../types/adminCommunity.types'
 import * as Shell from '../../../../app/layouts/AdminShell.styles'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as Form from '../../placeVerification/pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as Form from '../../../../shared/ui/admin/AdminReviewControls.styles'
 import * as S from './Community.styles'
 
 export function CommunityShell({ title, children }: { title: string; children: ReactNode }) {

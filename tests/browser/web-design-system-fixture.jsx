@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GlobalStyle } from '../../src/styles/globalStyle'
-import * as Admin from '../../src/features/admin/placeMerge/pages/PlaceMergePage.styles'
+import * as Admin from '../../src/shared/ui/admin/AdminReviewWorkspace.styles'
 import * as AdminUtility from '../../src/shared/ui/admin/AdminUtilityPage.styles'
 import * as Merchant from '../../src/features/merchant/common/components/MerchantPageShell.styles'
 import * as Workspace from '../../src/features/merchant/common/components/MerchantWorkspace.styles'

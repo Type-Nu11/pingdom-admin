@@ -3,7 +3,8 @@
 ## 파일 소유권
 
 - `src/app`: 앱 시작, 라우트와 레이아웃. URL, 권한 검사, 역할별 Provider를 여기서 연결한다. 화면 진입점은 라우트에서 개별 지연 로딩한다.
-- `src/features/admin/<기능>`, `src/features/merchant/<기능>`: 화면, 전용 컴포넌트, 훅, API, 타입의 소유권. 상점주 전용 공통 코드는 `src/features/merchant/common`에 둔다. 특정 화면의 스타일을 새로운 기능에서 가져다 쓰지 않는다. 기존 장소 병합·정보 검증 스타일을 빌려 쓰는 관리자 화면은 남아 있다.
+- `src/features/admin/<기능>`, `src/features/merchant/<기능>`: 화면, 전용 컴포넌트, 훅, API, 타입의 소유권. 상점주 전용 공통 코드는 `src/features/merchant/common`에 둔다. 장소 병합·정보 검증에서 각 기능에만 쓰는 스타일은 해당 기능에 남기고, 다른 화면에서 페이지 스타일을 가져오지 않는다.
+- 관리자 공통 심사 화면의 패널·버튼·팝업은 `src/shared/ui/admin/AdminReviewWorkspace.styles.ts`를, 입력·탭·검색·목록과 상세 표현은 `AdminReviewControls.styles.ts`를 직접 사용한다. 페이지 스타일을 재내보내지 않는다. `tests/admin-review-style-boundary.test.mjs`는 스타일 선언이 이동 전과 같은지와 외부 기능의 페이지 스타일 참조 금지를 확인한다.
 - `src/shared`와 기존 범용 `src/components/common`: 역할에 독립적인 UI, 지도 SDK 연결, 공통 유틸리티의 위치. 공통 코드에 새 기능 의존성을 추가하지 않는다. `tests/admin-place-feature-boundary.test.mjs`는 `shared`가 기능을 역참조하지 않는지 검사한다.
 - 관리자·상점주 간 공유가 필요한 업무 규칙은 API/모델 경계로 가져간다. 페이지 모듈이나 모든 화면을 내보내는 barrel로 연결하지 않는다.
 

@@ -1,0 +1,16 @@
+{
+  "src/shared/ui/admin/AdminReviewWorkspace.styles.ts": {
+    "feature": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts",
+    "commonDeclarations": 35,
+    "featureDeclarations": 31,
+    "commonHash": "393b3fdb82367e43c70b30f11472de1e660163c104da7bcf038378ce77af10c1",
+    "featureHash": "6c5668ea8c49ed9b1b84e9a0e17f50392bcfbad9771917c3238f22d5fae02d92"
+  },
+  "src/shared/ui/admin/AdminReviewControls.styles.ts": {
+    "feature": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
+    "commonDeclarations": 42,
+    "featureDeclarations": 1,
+    "commonHash": "ac45a4634f3d7363e01cd9a2bd217d0d1822f31227371589f3cd5a933930bb4d",
+    "featureHash": "765053bd13d6b93c192d519230595b4e9f15a1f85cfd46936568a5af882de85b"
+  }
+}

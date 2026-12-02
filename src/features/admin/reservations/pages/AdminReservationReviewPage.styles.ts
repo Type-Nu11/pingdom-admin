@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { SecondaryButton } from '../../placeMerge/pages/PlaceMergePage.styles'
+import { SecondaryButton } from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
 
 export const FilterGrid = styled.div`
   display: grid;

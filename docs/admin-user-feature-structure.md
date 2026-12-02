@@ -39,11 +39,9 @@ src/features/admin/
 - AuthContext/useAuth, 공통 Axios/인증 오류, 자동 메시지 정리, 관리자 레이아웃,
   알림, 날짜 입력, 페이지 이동, 대상 검색 UI/검색 어댑터는 기존 공통 원본을 사용한다.
   이 파일들을 밴·역할 기능으로 끌어오거나 복제하지 않는다.
-- 밴 화면/컴포넌트는 기존 `pages/adminUtility/AdminUtilityPage.styles.ts`를,
-  역할 화면은 `pages/placeMerge/PlaceMergePage.styles.ts` 및
-  `pages/placeVerification/PlaceVerificationPage.styles.ts`를 계속 사용한다.
-  이는 **유지한 레거시 스타일 의존성**이며 스타일 소유권 정리가 끝났다는 뜻이 아니다.
-  해당 페이지나 스타일을 후속 정리할 때 사용처와 함께 전환해야 한다.
+- 밴 화면/컴포넌트는 `src/shared/ui/admin/AdminUtilityPage.styles.ts`를 사용한다.
+  역할 화면은 #333 후속 정리에서 `src/shared/ui/admin/`의
+  `AdminReviewWorkspace.styles.ts` 및 `AdminReviewControls.styles.ts`로 전환했다.
 - API와 타입은 UI/훅을 역참조하지 않는다. 밴의 표현 컴포넌트는 API 호출이나
   제재 실행을 소유하지 않고 기존 페이지·훅이 상태와 실행을 계속 담당한다.
 - 밴 화면 1,230줄과 훅 578줄의 내부 책임은 이번에 나누지 않는다.

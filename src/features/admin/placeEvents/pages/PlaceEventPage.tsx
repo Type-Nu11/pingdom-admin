@@ -19,8 +19,8 @@ import type {
   AdminPlaceEventType,
 } from '../types/adminPlaceEvent.types'
 import * as Shell from '../../../../app/layouts/AdminShell.styles'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as S from '../../placeVerification/pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as S from '../../../../shared/ui/admin/AdminReviewControls.styles'
 
 type Dialog =
   | { type: 'create' }

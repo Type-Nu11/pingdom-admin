@@ -2,8 +2,8 @@ import { MaterialIcon } from '../../shared/ui/MaterialIcon'
 import { useState } from 'react'
 import { useAdminRecommendationPolicy } from '../../features/admin/recommendationMetrics/hooks/useAdminRecommendationPolicy'
 import type { AdminRecommendationTrafficPolicyUpdateItem } from '../../features/admin/recommendationMetrics/types/adminRecommendationPolicy.types'
-import * as Shared from '../../features/admin/placeMerge/pages/PlaceMergePage.styles'
-import * as S from '../../features/admin/placeVerification/pages/PlaceVerificationPage.styles'
+import * as Shared from '../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as S from '../../shared/ui/admin/AdminReviewControls.styles'
 
 interface PolicyDraft extends Omit<AdminRecommendationTrafficPolicyUpdateItem, 'trafficPercentage'> {
   key: number

@@ -14,8 +14,8 @@ import type {
   PlaceReviewDeletionRequestStatus,
 } from '../types/adminPlaceReviewDeletion.types'
 import * as Shell from '../../../../app/layouts/AdminShell.styles'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as Form from '../../placeVerification/pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as Form from '../../../../shared/ui/admin/AdminReviewControls.styles'
 import * as S from './PlaceReviewDeletionPage.styles'
 
 const STATUS_LABELS: Record<PlaceReviewDeletionRequestStatus, string> = {

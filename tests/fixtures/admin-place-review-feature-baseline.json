@@ -23,20 +23,16 @@
   },
   "files": {
     "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts": {
-      "nonImportHash": "ded1ebc1fe3d6b53efa8c09251843134ecd1435abffd51530d79884817f18e4e",
+      "nonImportHash": "fa3d6662ec57fa8583ebc0d18914e3e0ff05219a97e09cccb68f83b9b0eeb30c",
       "imports": [
         {
-          "clause": "styled, { css }",
+          "clause": "styled",
           "target": "styled-components"
-        },
-        {
-          "clause": "{ typo, adminColors, radius }",
-          "target": "src/styles/theme.ts"
         }
       ]
     },
     "src/features/admin/placeVerification/pages/PlaceVerificationPage.tsx": {
-      "nonImportHash": "1f2abb5643981358a1537a070f301274b8e568d69fb54802d680551cb3e09d2c",
+      "nonImportHash": "6d50632a4fef41cf01b2266beb452e3ef38fd533b44acb1ff088935c10ac9610",
       "imports": [
         {
           "clause": "{ AdminLayout }",
@@ -104,11 +100,15 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as S",
           "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+        },
+        {
+          "clause": "* as ReviewControls",
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         }
       ]
     },
@@ -145,11 +145,11 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as S",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         },
         {
           "clause": "{ EVIDENCE_TYPE_LABELS, SOURCE_TYPE_LABELS, VERIFICATION_STATUS_LABELS, formatVerificationDate, getStatusTone, }",
@@ -198,11 +198,11 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as S",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         },
         {
           "clause": "{ DISPUTE_STATUS_LABELS, REASON_TYPE_LABELS, REPORT_STATUS_LABELS, TARGET_TYPE_LABELS, formatVerificationDate, getStatusTone, }",
@@ -247,11 +247,11 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as S",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         },
         {
           "clause": "{ REVERIFICATION_STATUS_LABELS, formatVerificationDate, getStatusTone, }",
@@ -442,11 +442,11 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as Form",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         },
         {
           "clause": "* as S",
@@ -578,11 +578,11 @@
         },
         {
           "clause": "* as Shared",
-          "target": "src/features/admin/placeMerge/pages/PlaceMergePage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewWorkspace.styles.ts"
         },
         {
           "clause": "* as S",
-          "target": "src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts"
+          "target": "src/shared/ui/admin/AdminReviewControls.styles.ts"
         }
       ]
     },
@@ -653,29 +653,6 @@
     "src/app/router/Router.tsx -> src/features/admin/placeReviewDeletion/pages/PlaceReviewDeletionPage.tsx",
     "src/app/router/Router.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.tsx",
     "src/app/router/Router.tsx -> src/features/admin/visitorVerification/pages/VisitorVerificationPage.tsx",
-    "src/components/common/AdminPlacePicker.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/components/common/AdminTargetSearch.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/components/recommendation/RecommendationPolicyPanel.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/community/components/CommunityShared.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/community/pages/CommunityContentPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/community/pages/CommunityReportsPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/dataQuality/pages/DataQualityPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/merchantApplications/pages/MerchantPlaceApplicationReviewPage.styles.ts -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/merchantApplications/pages/MerchantPlaceApplicationReviewPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/merchantOwners/pages/MerchantOwnerPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/notificationOperations/pages/NotificationOperationsPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/operationHistory/pages/OperationHistoryPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/placeEvents/pages/PlaceEventPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/placeReviewDeletion/pages/PlaceReviewDeletionPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/recommendationMetrics/pages/RecommendationMetricsPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/reservations/pages/AdminReservationReviewPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/s3Orphans/pages/S3OrphanPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/scout/pages/ScoutPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/trustScore/components/TrustScoreOperationDialog.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/trustScore/pages/TrustScorePage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/userRoles/pages/UserRolePage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/verifiedBoostProduct/pages/VerifiedBoostProductPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
-    "src/features/admin/visitorVerification/pages/VisitorVerificationPage.tsx -> src/features/admin/placeVerification/pages/PlaceVerificationPage.styles.ts",
     "src/features/assistant/model/assistantTools.ts -> src/features/admin/placeReviewDeletion/api/adminPlaceReviewDeletionApi.ts"
   ],
   "apiInventoryCount": 203,

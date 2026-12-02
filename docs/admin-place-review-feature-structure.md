@@ -43,10 +43,9 @@ src/features/admin/
   쿼리·탭·직접 진입·Provider 수명은 변경하지 않는다.
 - `adminPendingWorkApi`의 검증/삭제/방문자 개별 API 집계는 기존 연결을 그대로 사용한다.
   집계 대상·정렬·인증 정책을 바꾸지 않는다.
-- 공통 검색기 `AdminPlacePicker`·`AdminTargetSearch`, 다른 관리자 화면 등의
-  `PlaceVerificationPage.styles.ts` 재사용은 **기존 레거시 의존성**이다. 새 기능 위치의
-  원본을 가리키게만 바꾸며 스타일을 복제하거나 공통화 완료로 간주하지 않는다.
-  실제 28개 외부 참조(import 단위)를 fixture로 제한하고 신규 연결을 막는다.
+- #333 후속 정리에서 공통 검색기 `AdminPlacePicker`·`AdminTargetSearch`와 다른 관리자 화면은
+  `src/shared/ui/admin/AdminReviewControls.styles.ts`를 직접 사용하도록 전환했다.
+  `PlaceVerificationPage.styles.ts`에는 해당 화면의 전용 배치만 남기고, 외부 참조를 검사로 차단한다.
 - 장소 조회/증빙/재확인/신고·반박의 상태 소유권은 기존 페이지/두 훅에 남는다.
   최신 응답 확인·처리 중 중복 방지·실패 시 초안 유지·페이지당 10개 정책도 유지한다.
 - 리뷰 삭제 심사와 방문자 제보/정정의 승인·반려 근거, 확인창 취소, 처리 완료 후 갱신과

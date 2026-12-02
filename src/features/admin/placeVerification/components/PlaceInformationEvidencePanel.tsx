@@ -10,8 +10,8 @@ import type {
   PlaceInformationSourceType,
   PlaceInformationVerificationStatus,
 } from '../types/adminPlaceVerification.types'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as S from '../pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as S from '../../../../shared/ui/admin/AdminReviewControls.styles'
 import {
   EVIDENCE_TYPE_LABELS,
   SOURCE_TYPE_LABELS,

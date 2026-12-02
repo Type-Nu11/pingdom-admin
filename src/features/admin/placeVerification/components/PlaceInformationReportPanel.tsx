@@ -11,8 +11,8 @@ import type {
   PlaceInformationReportReviewRequest,
   PlaceInformationReportStatus,
 } from '../types/adminPlaceVerification.types'
-import * as Shared from '../../placeMerge/pages/PlaceMergePage.styles'
-import * as S from '../pages/PlaceVerificationPage.styles'
+import * as Shared from '../../../../shared/ui/admin/AdminReviewWorkspace.styles'
+import * as S from '../../../../shared/ui/admin/AdminReviewControls.styles'
 import {
   DISPUTE_STATUS_LABELS,
   REASON_TYPE_LABELS,
